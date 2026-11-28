@@ -1,21 +1,51 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import {
+  UiAlert,
+  UiBadge,
+  UiButton,
+  UiCard,
+  UiFileRejection,
+  UiFileUpload,
+  UiSelect,
+  UiSelectOption,
+  UiSwitch,
+  UiTextField,
+} from 'ic-angular-uikit';
 import { catchError, from, mergeMap, of, tap } from 'rxjs';
 import { AdminApi } from '../../core/api/admin-api';
 import { apiErrorMessage } from '../../core/api/errors';
 import { AdminResource, ResourceCategory } from '../../core/api/models';
-import { DropZone } from '../../shared/drop-zone';
+import { AdminHeader } from '../../shared/admin-header';
 import { BANNER_FORMATS } from '../member/banner';
-import { RouterLink } from '@angular/router';
 
 /** Mêmes règles que le serveur (ResourceStorage) : vérification indicative, le serveur reste seul juge. */
 const EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'svg', 'pdf', 'zip'];
+const ACCEPT = EXTENSIONS.map((e) => '.' + e).join(',');
 const MAX_SIZE = 30 * 1024 * 1024;
 
 const CATEGORY_LABELS: Record<ResourceCategory, string> = {
   graphics: 'Ressources graphiques',
   social: 'Réseaux sociaux',
 };
+
+const CATEGORIES: readonly UiSelectOption<ResourceCategory>[] = [
+  { value: 'graphics', label: 'Ressources graphiques' },
+  { value: 'social', label: 'Réseaux sociaux' },
+];
+
+const EDIT_CATEGORIES: readonly UiSelectOption<ResourceCategory>[] = [
+  { value: 'graphics', label: 'Graphique' },
+  { value: 'social', label: 'Réseaux sociaux' },
+];
 
 interface Upload {
   readonly name: string;
@@ -25,201 +55,223 @@ interface Upload {
 
 @Component({
   selector: 'app-resources-admin',
-  imports: [FormsModule, RouterLink, DropZone],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    AdminHeader,
+    UiCard,
+    UiButton,
+    UiBadge,
+    UiAlert,
+    UiFileUpload,
+    UiSelect,
+    UiSwitch,
+    UiTextField,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="pile entete">
-      <p class="libelle">Administration</p>
-      <h1>Ressources membres</h1>
-      <p class="secondaire">
-        Fichiers téléchargeables par les membres connectés, dans leur espace
-        <a routerLink="/ressources">Ressources</a>.
-      </p>
-    </header>
+    <app-admin-header
+      eyebrow="Administration"
+      heading="Ressources membres"
+      description="Fichiers téléchargeables par les membres connectés, dans leur espace Ressources."
+    >
+      <a uiButton variant="secondary" icon="lucide:eye" routerLink="/ressources">
+        Voir l’espace membre
+      </a>
+    </app-admin-header>
 
     <section class="raccourcis" aria-label="Générateurs et espace membre">
       @for (f of formats; track f.id) {
-        <a
-          class="carte raccourci"
-          routerLink="/ressources/banniere"
-          [queryParams]="{ format: f.id }"
-        >
-          <span class="libelle">Générateur</span>
-          <strong>{{ f.short }}</strong>
-          <span class="secondaire"
-            >{{ f.width }} × {{ f.height }} px, pseudo et sceau du membre</span
-          >
+        <a class="raccourci" routerLink="/ressources/banniere" [queryParams]="{ format: f.id }">
+          <ui-card [interactive]="true" class="raccourci-carte">
+            <span class="surtitre">Générateur</span>
+            <strong>{{ f.short }}</strong>
+            <span class="secondaire"
+              >{{ f.width }} × {{ f.height }} px, pseudo et sceau du membre</span
+            >
+          </ui-card>
         </a>
       }
-      <a class="carte raccourci" routerLink="/ressources">
-        <span class="libelle">Aperçu</span>
-        <strong>Espace membre</strong>
-        <span class="secondaire">La page telle que les membres la voient</span>
+      <a class="raccourci" routerLink="/ressources">
+        <ui-card [interactive]="true" class="raccourci-carte">
+          <span class="surtitre">Aperçu</span>
+          <strong>Espace membre</strong>
+          <span class="secondaire">La page telle que les membres la voient</span>
+        </ui-card>
       </a>
     </section>
 
-    <section class="carte ajout" aria-labelledby="ajout-titre">
-      <h2 id="ajout-titre">Ajouter des fichiers</h2>
-      <div class="champ categorie">
-        <label for="r-cat">Catégorie des fichiers ajoutés</label>
-        <select id="r-cat" [ngModel]="category()" (ngModelChange)="category.set($event)">
-          <option value="graphics">Ressources graphiques</option>
-          <option value="social">Réseaux sociaux</option>
-        </select>
-      </div>
-      <app-drop-zone
-        accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,.zip"
-        title="Glisse tes fichiers ici"
-        hint="PNG, JPEG, WebP, SVG, PDF ou ZIP · 30 Mo maximum par fichier · le titre reprend le nom du fichier"
-        (files)="add($event)"
-      />
-      @if (uploads().length) {
-        <p role="status">{{ summary() }}</p>
-        <ul class="envois" role="list">
-          @for (u of uploads(); track $index) {
-            <li [attr.data-statut]="u.status">
-              <span class="nom">{{ u.name }}</span>
-              <span class="statut">{{
-                u.status === 'envoi' ? 'Envoi…' : u.status === 'ok' ? 'Ajouté' : u.error
-              }}</span>
-            </li>
-          }
-        </ul>
-      }
-    </section>
+    <ui-card class="ajout">
+      <section class="ajout-contenu" aria-labelledby="ajout-titre">
+        <h2 id="ajout-titre" class="titre-section">Ajouter des fichiers</h2>
+        <ui-select
+          class="categorie"
+          label="Catégorie des fichiers ajoutés"
+          [options]="categories"
+          [value]="category()"
+          (valueChange)="setCategory($event)"
+        />
+        <ui-file-upload
+          #picker
+          label="Fichiers"
+          [accept]="accept"
+          [maxFiles]="maxFiles"
+          [maxFileSize]="maxSize"
+          [hideConstraints]="true"
+          [showPreview]="false"
+          hint="Glisse tes fichiers ici ou clique pour les choisir — plusieurs à la fois. PNG, JPEG, WebP, SVG, PDF ou ZIP · 30 Mo maximum par fichier · le titre reprend le nom du fichier"
+          (rejected)="onRejected($event)"
+          (filesChange)="onPicked($event)"
+        />
+        @if (uploads().length) {
+          <p role="status">{{ summary() }}</p>
+          <ul class="envois" role="list">
+            @for (u of uploads(); track $index) {
+              <li [attr.data-statut]="u.status">
+                <span class="nom">{{ u.name }}</span>
+                <span class="statut">{{
+                  u.status === 'envoi' ? 'Envoi…' : u.status === 'ok' ? 'Ajouté' : u.error
+                }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </ui-card>
 
     @for (group of groups(); track group.category) {
       <section class="groupe" [attr.aria-labelledby]="'g-' + group.category">
-        <h2 [id]="'g-' + group.category">{{ group.label }} ({{ group.items.length }})</h2>
+        <h2 class="titre-section" [id]="'g-' + group.category">
+          {{ group.label }} ({{ group.items.length }})
+        </h2>
         @if (group.items.length === 0) {
           <p class="secondaire">Aucun fichier dans cette catégorie.</p>
         }
-        <ul class="grille vignettes" role="list">
+        <ul class="vignettes" role="list">
           @for (r of group.items; track r.id) {
-            <li class="carte ressource" [class.edition]="editing() === r.id">
-              <div class="apercu">
-                @if (r.previewUrl) {
-                  <img [src]="r.previewUrl" alt="" loading="lazy" />
-                } @else {
-                  <span class="code">{{ r.format }}</span>
-                }
-                @if (!r.published) {
-                  <span class="badge">Masquée</span>
-                }
-              </div>
-              @if (editing() === r.id) {
-                <form
-                  class="champs"
-                  (submit)="
-                    $event.preventDefault();
-                    save(r, title.value, cat.value, desc.value, pos.valueAsNumber, pub.checked)
-                  "
-                >
-                  <div class="ligne">
-                    <div class="champ grand">
-                      <label [for]="'t-' + r.id">Titre</label>
-                      <input
-                        #title
-                        [id]="'t-' + r.id"
-                        type="text"
-                        [value]="r.title"
-                        maxlength="120"
-                        required
+            <li [class.edition]="editing() === r.id">
+              <ui-card class="ressource">
+                <div class="corps">
+                  <div class="apercu">
+                    @if (r.previewUrl) {
+                      <img [src]="r.previewUrl" alt="" loading="lazy" />
+                    } @else {
+                      <span class="code">{{ r.format }}</span>
+                    }
+                    @if (!r.published) {
+                      <ui-badge class="masquee" appearance="solid" tone="neutral">Masquée</ui-badge>
+                    }
+                  </div>
+                  @if (editing() === r.id) {
+                    <form class="champs" [formGroup]="form" (ngSubmit)="save(r)">
+                      <div class="ligne-champs">
+                        <ui-text-field
+                          class="grand"
+                          label="Titre"
+                          formControlName="title"
+                          [maxLength]="120"
+                          [required]="true"
+                        />
+                        <ui-select
+                          label="Catégorie"
+                          formControlName="category"
+                          [options]="editCategories"
+                        />
+                        <ui-text-field
+                          class="petit"
+                          label="Ordre"
+                          type="number"
+                          formControlName="position"
+                        />
+                      </div>
+                      <ui-text-field
+                        label="Description"
+                        formControlName="description"
+                        [maxLength]="1000"
                       />
+                      <ui-switch formControlName="published">Visible par les membres</ui-switch>
+                      <div class="boutons">
+                        <button
+                          uiButton
+                          type="submit"
+                          size="sm"
+                          icon="lucide:save"
+                          [loading]="pending()"
+                          [disabled]="form.invalid"
+                        >
+                          Enregistrer
+                        </button>
+                        <button
+                          uiButton
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          (click)="editing.set(null)"
+                        >
+                          Annuler
+                        </button>
+                        <button
+                          uiButton
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          icon="lucide:trash-2"
+                          (click)="remove(r)"
+                        >
+                          Supprimer
+                        </button>
+                      </div>
+                    </form>
+                  } @else {
+                    <div class="resume">
+                      <h3 [title]="r.title">{{ r.title }}</h3>
+                      <p class="code secondaire">{{ r.format }} · {{ size(r.size) }}</p>
                     </div>
-                    <div class="champ">
-                      <label [for]="'c-' + r.id">Catégorie</label>
-                      <select #cat [id]="'c-' + r.id">
-                        <option value="graphics" [selected]="r.category === 'graphics'">
-                          Graphique
-                        </option>
-                        <option value="social" [selected]="r.category === 'social'">
-                          Réseaux sociaux
-                        </option>
-                      </select>
+                    <div class="actions">
+                      <button
+                        uiButton
+                        variant="ghost"
+                        size="sm"
+                        [iconOnly]="true"
+                        icon="lucide:pencil"
+                        [attr.aria-label]="'Modifier ' + r.title"
+                        (click)="edit(r)"
+                      ></button>
+                      <a
+                        uiButton
+                        variant="ghost"
+                        size="sm"
+                        [iconOnly]="true"
+                        icon="lucide:download"
+                        [href]="r.downloadUrl"
+                        download
+                        [attr.aria-label]="'Télécharger ' + r.title"
+                      ></a>
+                      @if (saved() === r.id) {
+                        <span class="succes" role="status">Enregistré.</span>
+                      }
                     </div>
-                    <div class="champ petit">
-                      <label [for]="'p-' + r.id">Ordre</label>
-                      <input
-                        #pos
-                        [id]="'p-' + r.id"
-                        type="number"
-                        [value]="r.position"
-                        min="0"
-                        max="1000"
-                      />
-                    </div>
-                  </div>
-                  <div class="champ">
-                    <label [for]="'d-' + r.id">Description</label>
-                    <input
-                      #desc
-                      [id]="'d-' + r.id"
-                      type="text"
-                      [value]="r.description"
-                      maxlength="1000"
-                    />
-                  </div>
-                  <label class="case"
-                    ><input #pub type="checkbox" [checked]="r.published" /> Visible par les
-                    membres</label
-                  >
-                  <div class="ligne">
-                    <button type="submit" class="btn btn-principal btn-petit">Enregistrer</button>
-                    <button
-                      type="button"
-                      class="btn btn-secondaire btn-petit"
-                      (click)="editing.set(null)"
-                    >
-                      Annuler
-                    </button>
-                    <button type="button" class="btn btn-danger btn-petit" (click)="remove(r)">
-                      Supprimer
-                    </button>
-                  </div>
-                </form>
-              } @else {
-                <div class="resume">
-                  <h3 [title]="r.title">{{ r.title }}</h3>
-                  <p class="code secondaire">{{ r.format }} · {{ size(r.size) }}</p>
-                </div>
-                <div class="ligne actions">
-                  <button
-                    type="button"
-                    class="btn btn-secondaire btn-petit"
-                    (click)="edit(r)"
-                    [attr.aria-label]="'Modifier ' + r.title"
-                  >
-                    Modifier
-                  </button>
-                  <a
-                    [href]="r.downloadUrl"
-                    download
-                    class="lien"
-                    [attr.aria-label]="'Télécharger ' + r.title"
-                    >Télécharger</a
-                  >
-                  @if (saved() === r.id) {
-                    <span class="succes" role="status">Enregistré.</span>
                   }
                 </div>
-              }
+              </ui-card>
             </li>
           }
         </ul>
       </section>
     }
     @if (error()) {
-      <p class="erreur" role="alert">{{ error() }}</p>
+      <ui-alert tone="danger" [autoHide]="false">{{ error() }}</ui-alert>
     }
   `,
   styles: `
-    .entete {
+    .ajout {
+      display: block;
       margin-bottom: var(--imp-e-6);
     }
-    .ajout {
-      margin-bottom: var(--imp-e-6);
+    .ajout-contenu {
+      display: grid;
       gap: var(--imp-e-4);
+      min-width: 0;
     }
     .categorie {
       max-width: 320px;
@@ -248,13 +300,13 @@ interface Upload {
       white-space: nowrap;
     }
     .envois [data-statut='ok'] .statut {
-      color: var(--imp-ics);
+      color: var(--ui-color-success, var(--imp-ics));
     }
     .envois [data-statut='erreur'] {
-      border-color: var(--imp-icg);
+      border-color: var(--ui-color-danger, var(--imp-icg));
     }
     .envois [data-statut='erreur'] .statut {
-      color: var(--imp-icg);
+      color: var(--ui-color-danger, var(--imp-icg));
     }
     .raccourcis {
       display: grid;
@@ -263,14 +315,27 @@ interface Upload {
       margin-bottom: var(--imp-e-6);
     }
     .raccourci {
-      gap: var(--imp-e-1);
+      display: block;
+      min-width: 0;
       text-decoration: none;
       color: inherit;
-      transition: border-color 0.2s;
     }
-    .raccourci:hover,
-    .raccourci:focus-visible {
-      border-color: var(--accent, var(--imp-ivoire));
+    .raccourci-carte {
+      display: block;
+      height: 100%;
+    }
+    .raccourci-carte span,
+    .raccourci-carte strong {
+      display: block;
+    }
+    .raccourci-carte strong {
+      margin-block: var(--imp-e-1);
+    }
+    .surtitre {
+      font-size: var(--imp-taille-s);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--imp-gris-sombre);
     }
     .groupe {
       display: grid;
@@ -281,25 +346,33 @@ interface Upload {
       list-style: none;
       margin: 0;
       padding: 0;
+      display: grid;
+      gap: var(--imp-e-4);
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
       align-items: start;
     }
-    .ressource {
-      gap: var(--imp-e-3);
-      padding: var(--imp-e-3);
-      min-width: 0;
-    }
     /* Éléments de grille : sans min-width 0, un titre sur une ligne élargirait la carte au-delà de sa colonne */
-    .ressource > * {
+    .vignettes > li {
       min-width: 0;
     }
     /* Formulaire ouvert : la carte prend toute la largeur, aperçu à gauche */
-    .ressource.edition {
+    .vignettes > li.edition {
       grid-column: 1 / -1;
     }
+    .ressource {
+      display: block;
+    }
+    .corps {
+      display: grid;
+      gap: var(--imp-e-3);
+      min-width: 0;
+    }
+    .corps > * {
+      min-width: 0;
+    }
     @media (min-width: 900px) {
-      .ressource.edition {
-        grid-template-columns: 200px 1fr;
+      .edition .corps {
+        grid-template-columns: 200px minmax(0, 1fr);
         align-items: start;
       }
     }
@@ -314,8 +387,14 @@ interface Upload {
       font-size: var(--imp-taille-xs, 0.75rem);
     }
     .actions {
+      display: flex;
+      flex-wrap: wrap;
       gap: var(--imp-e-2);
       align-items: center;
+    }
+    .succes {
+      color: var(--ui-color-success, var(--imp-ics));
+      font-size: var(--imp-taille-s);
     }
     .apercu {
       aspect-ratio: 4 / 3;
@@ -335,23 +414,21 @@ interface Upload {
       height: 100%;
       object-fit: contain;
     }
-    .badge {
+    .masquee {
       position: absolute;
       top: var(--imp-e-2);
       left: var(--imp-e-2);
-      padding: 2px var(--imp-e-2);
-      border-radius: var(--imp-rayon-pastille);
-      background: var(--imp-noir);
-      color: var(--imp-ivoire);
-      font-size: var(--imp-taille-s);
-      font-weight: 600;
     }
     .champs {
       display: grid;
       gap: var(--imp-e-3);
+      min-width: 0;
     }
-    .champs .ligne {
+    .ligne-champs {
+      display: flex;
+      flex-wrap: wrap;
       align-items: end;
+      gap: var(--imp-e-3);
     }
     .grand {
       flex: 1;
@@ -360,11 +437,10 @@ interface Upload {
     .petit {
       width: 110px;
     }
-    .lien {
-      display: inline-flex;
-      min-height: 44px;
-      align-items: center;
-      color: var(--imp-gris-sombre);
+    .boutons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--imp-e-2);
     }
   `,
 })
@@ -379,6 +455,22 @@ export class ResourcesAdmin {
   /** Ressource dont le formulaire est ouvert (une à la fois) */
   protected readonly editing = signal<string | null>(null);
   protected readonly formats = BANNER_FORMATS;
+  protected readonly categories = CATEGORIES;
+  protected readonly editCategories = EDIT_CATEGORIES;
+  protected readonly accept = ACCEPT;
+  protected readonly maxSize = MAX_SIZE;
+  /** Pas de limite pratique : la zone ne garde pas les fichiers, elle les confie aussitôt à la file d’envoi */
+  protected readonly maxFiles = 1000;
+  protected readonly pending = signal(false);
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    title: ['', [Validators.required, Validators.maxLength(120)]],
+    category: ['graphics' as ResourceCategory],
+    description: ['', [Validators.maxLength(1000)]],
+    position: [0 as number | string, [Validators.min(0), Validators.max(1000)]],
+    published: [true],
+  });
+
+  private readonly picker = viewChild.required<UiFileUpload>('picker');
 
   protected readonly groups = computed(() =>
     (Object.keys(CATEGORY_LABELS) as ResourceCategory[]).map((category) => ({
@@ -400,6 +492,33 @@ export class ResourcesAdmin {
 
   constructor() {
     this.load();
+  }
+
+  protected setCategory(category: ResourceCategory | null): void {
+    if (category) {
+      this.category.set(category);
+    }
+  }
+
+  /** Fichiers retenus par la zone de dépôt : confiés à la file d’envoi, puis la zone est vidée. */
+  protected onPicked(files: File[]): void {
+    if (files.length) {
+      this.picker().clear();
+      this.add(files);
+    }
+  }
+
+  /** Fichiers refusés par la zone (type ou taille) : listés avec les envois, en erreur. */
+  protected onRejected(rejections: UiFileRejection[]): void {
+    this.uploads.update((u) => [
+      ...u,
+      ...rejections.map((r): Upload => ({
+        name: r.file.name,
+        status: 'erreur',
+        error: r.message,
+      })),
+    ]);
+    this.picker().clear();
   }
 
   protected add(files: File[]): void {
@@ -432,36 +551,46 @@ export class ResourcesAdmin {
       .subscribe();
   }
 
-  protected save(
-    r: AdminResource,
-    title: string,
-    category: string,
-    description: string,
-    position: number,
-    published: boolean,
-  ): void {
+  protected save(r: AdminResource): void {
+    if (this.form.invalid) {
+      return;
+    }
+    const value = this.form.getRawValue();
+    const position = Number(value.position);
     this.error.set(null);
+    this.pending.set(true);
     this.api
       .updateResource(r.id, {
-        title,
-        category: category === 'social' ? 'social' : 'graphics',
-        description,
-        position: Number.isFinite(position) ? position : 0,
-        published,
+        title: value.title,
+        category: value.category === 'social' ? 'social' : 'graphics',
+        description: value.description,
+        position: value.position !== '' && Number.isFinite(position) ? position : 0,
+        published: value.published,
       })
       .subscribe({
         next: (updated) => {
+          this.pending.set(false);
           this.resources.update((list) => list.map((i) => (i.id === updated.id ? updated : i)));
           this.editing.set(null);
           this.saved.set(updated.id);
         },
-        error: (e: unknown) => this.error.set(apiErrorMessage(e)),
+        error: (e: unknown) => {
+          this.pending.set(false);
+          this.error.set(apiErrorMessage(e));
+        },
       });
   }
 
   protected edit(r: AdminResource): void {
     this.saved.set(null);
     this.error.set(null);
+    this.form.reset({
+      title: r.title,
+      category: r.category,
+      description: r.description,
+      position: r.position,
+      published: r.published,
+    });
     this.editing.set(r.id);
   }
 

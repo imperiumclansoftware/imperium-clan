@@ -1,58 +1,65 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { UiAlert, UiButton, UiCard, UiCardHeader, UiTextField } from 'ic-angular-uikit';
 import { AdminApi } from '../../core/api/admin-api';
 import { apiErrorMessage } from '../../core/api/errors';
-import { BranchProfile, RichDoc } from '../../core/api/models';
+import { BranchProfile, RichHtml } from '../../core/api/models';
 import { PublicApi } from '../../core/api/public-api';
 import { BranchTheme } from '../../core/branch-theme';
 import { BranchCode, branchInfo } from '../../core/branches';
 import { RichEditor } from '../../shared/rich-editor';
+import { AdminHeader } from '../../shared/admin-header';
 import { Sceau } from '../../shared/sceau';
 
 @Component({
   selector: 'app-branches-admin',
-  imports: [FormsModule, RouterLink, RichEditor, Sceau],
+  imports: [
+    FormsModule,
+    RouterLink,
+    AdminHeader,
+    RichEditor,
+    Sceau,
+    UiAlert,
+    UiButton,
+    UiCard,
+    UiCardHeader,
+    UiTextField,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="pile entete">
-      <p class="libelle">Administration</p>
-      <h1>Branches</h1>
-      <p class="secondaire">
-        Présentation affichée dans la zone de chaque branche : accroche courte, puis texte mis en
-        forme (intertitres, listes, liens, images).
-      </p>
-    </header>
+    <app-admin-header
+      eyebrow="Administration"
+      heading="Branches"
+      description="Présentation affichée dans la zone de chaque branche : accroche courte, puis texte mis en forme (intertitres, listes, liens, images)."
+    />
 
-    <div class="pile liste">
+    <div class="liste">
       @for (p of profiles(); track p.code) {
-        <form
-          class="carte branche"
-          [style.--couleur]="color(p.code)"
-          (focusin)="theme.set(p.code)"
-          (submit)="$event.preventDefault(); save(p, intro.value)"
-        >
-          <div class="ligne">
+        <ui-card class="branche" [style.--couleur]="color(p.code)" (focusin)="theme.set(p.code)">
+          <div uiCardHeader class="entete-branche">
             <app-sceau [branches]="[p.code]" [size]="48" [decorative]="true" />
-            <div>
+            <div class="nom">
               <p class="sigle">{{ p.code }}</p>
               <h2>{{ p.name }}</h2>
             </div>
-            <a [routerLink]="['/branches', p.code.toLowerCase()]" class="voir">Voir la zone</a>
+            <a
+              uiButton
+              variant="ghost"
+              size="sm"
+              iconEnd="lucide:external-link"
+              [routerLink]="['/branches', p.code.toLowerCase()]"
+              >Voir la zone</a
+            >
           </div>
-          <div class="champ">
-            <label [for]="'i-' + p.code">Accroche</label>
-            <input
-              #intro
-              [id]="'i-' + p.code"
-              type="text"
-              [value]="p.intro"
-              maxlength="300"
+          <form #f="ngForm" class="formulaire" (ngSubmit)="save(p, f.value.intro)">
+            <ui-text-field
+              label="Accroche"
+              name="intro"
+              [ngModel]="p.intro"
+              [maxLength]="300"
               required
             />
-          </div>
-          <div class="champ">
-            <span class="etiquette">Présentation</span>
             <app-rich-editor
               [ngModel]="p.content"
               (ngModelChange)="drafts.set(p.code, $event)"
@@ -60,38 +67,44 @@ import { Sceau } from '../../shared/sceau';
               [label]="'Présentation de la branche ' + p.name"
               placeholder="Ce que fait la branche, comment la rejoindre…"
             />
-          </div>
-          <div class="ligne">
-            <button type="submit" class="btn btn-principal btn-petit">Enregistrer</button>
-            @if (saved() === p.code) {
-              <span class="succes" role="status">Enregistré.</span>
-            }
             @if (error()?.code === p.code) {
-              <span class="erreur" role="alert">{{ error()?.message }}</span>
+              <ui-alert tone="danger" [autoHide]="false">{{ error()?.message }}</ui-alert>
             }
-          </div>
-        </form>
+            @if (saved() === p.code) {
+              <ui-alert tone="success">Enregistré.</ui-alert>
+            }
+            <div>
+              <button uiButton type="submit" size="sm" icon="lucide:save" [disabled]="f.invalid">
+                Enregistrer
+              </button>
+            </div>
+          </form>
+        </ui-card>
       }
     </div>
   `,
   styles: `
-    .etiquette {
-      font-weight: 600;
-      font-size: var(--imp-taille-s);
-    }
-    .entete {
-      margin-bottom: var(--imp-e-6);
-    }
     .liste {
+      display: grid;
       gap: var(--imp-e-4);
     }
     .branche {
-      gap: var(--imp-e-4);
-      border-left: 1px solid var(--imp-trait);
+      min-width: 0;
+      border-left: 3px solid var(--imp-trait);
       transition: border-color 0.3s;
     }
     .branche:focus-within {
-      border-color: var(--couleur);
+      border-left-color: var(--couleur);
+    }
+    .entete-branche {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--imp-e-3);
+    }
+    .nom {
+      flex: 1;
+      min-width: 0;
     }
     .sigle {
       color: var(--couleur);
@@ -102,15 +115,10 @@ import { Sceau } from '../../shared/sceau';
     h2 {
       font-size: var(--imp-taille-l);
     }
-    .voir {
-      margin-left: auto;
-      color: var(--imp-gris-sombre);
-      display: inline-flex;
-      min-height: 44px;
-      align-items: center;
-    }
-    .branche .btn {
-      justify-self: start;
+    .formulaire {
+      display: grid;
+      gap: var(--imp-e-4);
+      min-width: 0;
     }
   `,
 })
@@ -123,7 +131,7 @@ export class BranchesAdmin implements OnDestroy {
   protected readonly saved = signal<BranchCode | null>(null);
   protected readonly error = signal<{ code: BranchCode; message: string } | null>(null);
   /** Présentation modifiée dans l'éditeur, par branche, en attendant l'enregistrement */
-  protected readonly drafts = new Map<BranchCode, RichDoc>();
+  protected readonly drafts = new Map<BranchCode, RichHtml>();
 
   constructor() {
     inject(PublicApi)

@@ -56,7 +56,7 @@ const COLORS = {
   border: '#3A3A42',
 };
 const FONT_TITLE = '"UnifrakturCook", "Old English Text MT", serif';
-const FONT_TEXT = '"Inter", system-ui, sans-serif';
+const FONT_TEXT = '"Inter Variable", "Inter", system-ui, sans-serif';
 
 /** Charge les polices de la charte avant de dessiner (sinon le canvas utilise une police de secours). */
 export async function loadBannerFonts(): Promise<void> {

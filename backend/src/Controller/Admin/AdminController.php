@@ -9,24 +9,31 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Contracts\Service\Attribute\Required;
 
 /** Outils communs aux contrôleurs d'administration. */
 abstract class AdminController extends AbstractController
 {
+    private RichText $richText;
+
+    #[Required]
+    public function setRichText(RichText $richText): void
+    {
+        $this->richText = $richText;
+    }
+
     protected function problem(string $detail, int $status = 400): JsonResponse
     {
         return $this->json(['detail' => $detail], $status);
     }
 
     /**
-     * Texte riche saisi dans l'éditeur, nettoyé (liste blanche) et sérialisé ; réponse 422 si invalide.
-     *
-     * @param array<mixed> $input
+     * HTML saisi dans l'éditeur, nettoyé (liste blanche) ; réponse 422 si invalide.
      */
-    protected function richText(array $input): string|JsonResponse
+    protected function richText(string $html): string|JsonResponse
     {
         try {
-            return RichText::fromInput($input);
+            return $this->richText->clean($html);
         } catch (\InvalidArgumentException $e) {
             return $this->problem($e->getMessage(), 422);
         }

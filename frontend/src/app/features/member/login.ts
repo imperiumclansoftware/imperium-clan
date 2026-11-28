@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
+import { UiAlert, UiArabesqueFrame, UiButton, UiTextField } from 'ic-angular-uikit';
 import { SetupApi } from '../../core/api/setup-api';
 import { safeReturnUrl } from '../../core/auth.guard';
 import { AuthService } from '../../core/auth.service';
@@ -17,98 +19,89 @@ import { Sceau } from '../../shared/sceau';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, Sceau],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    NgTemplateOutlet,
+    UiArabesqueFrame,
+    UiAlert,
+    UiButton,
+    UiTextField,
+    Sceau,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="connexion">
       <img class="fond" [src]="fondClan" alt="" aria-hidden="true" />
-      <div class="carte boite">
-        <app-sceau [size]="88" [decorative]="true" />
-        <div class="pile">
-          <p class="libelle">Espace membre</p>
-          <h1>Imperium</h1>
-        </div>
-        @if (erreur(); as message) {
-          <p class="erreur" role="alert">{{ message }}</p>
-        }
-        @if (auth.conclaveEnabled()) {
-          <a class="btn btn-principal conclave" [href]="conclaveHref()"
-            >Se connecter avec Conclave</a
+      <ui-arabesque-frame variant="imperial" class="boite">
+        <div class="contenu">
+          <header class="tete">
+            <app-sceau [size]="88" [decorative]="true" />
+            <p class="libelle">Espace membre</p>
+            <h1 class="gothique">Imperium</h1>
+          </header>
+          @if (erreur(); as message) {
+            <ui-alert tone="danger" [autoHide]="false">{{ message }}</ui-alert>
+          }
+          @if (auth.conclaveEnabled()) {
+            <a uiButton size="lg" [block]="true" icon="lucide:log-in" [href]="conclaveHref()"
+              >Se connecter avec Conclave</a
+            >
+            <p class="aide secondaire">
+              Ton compte Conclave suffit : membres du clan, accès à l’espace membre ; branche
+              Communication, publication des actualités.
+            </p>
+            <details class="secours">
+              <summary>Compte local du portail (secours)</summary>
+              <ng-container [ngTemplateOutlet]="local" />
+            </details>
+          } @else {
+            <ng-container [ngTemplateOutlet]="local" />
+          }
+          <a
+            uiButton
+            variant="ghost"
+            size="sm"
+            icon="lucide:arrow-left"
+            routerLink="/"
+            class="retour"
+            >Retour au site</a
           >
-          <p class="aide">
-            Ton compte Conclave suffit : membres du clan, accès à l’espace membre ; branche
-            Communication, publication des actualités.
-          </p>
-          <details class="secours">
-            <summary>Compte local du portail (secours)</summary>
-            <form [formGroup]="form" (ngSubmit)="submit()" class="pile">
-              <div class="champ">
-                <label for="email">E-mail</label>
-                <input
-                  id="email"
-                  type="email"
-                  formControlName="email"
-                  autocomplete="username"
-                  required
-                />
-              </div>
-              <div class="champ">
-                <label for="password">Mot de passe</label>
-                <input
-                  id="password"
-                  type="password"
-                  formControlName="password"
-                  autocomplete="current-password"
-                  required
-                />
-              </div>
-              @if (error()) {
-                <!-- Message générique : ne révèle pas si le compte existe -->
-                <p class="erreur" role="alert">Identifiants invalides.</p>
-              }
-              <button
-                type="submit"
-                class="btn btn-principal"
-                [disabled]="form.invalid || pending()"
-              >
-                Se connecter
-              </button>
-            </form>
-          </details>
-        } @else {
-          <form [formGroup]="form" (ngSubmit)="submit()" class="pile">
-            <div class="champ">
-              <label for="email">E-mail</label>
-              <input
-                id="email"
-                type="email"
-                formControlName="email"
-                autocomplete="username"
-                required
-              />
-            </div>
-            <div class="champ">
-              <label for="password">Mot de passe</label>
-              <input
-                id="password"
-                type="password"
-                formControlName="password"
-                autocomplete="current-password"
-                required
-              />
-            </div>
-            @if (error()) {
-              <!-- Message générique : ne révèle pas si le compte existe -->
-              <p class="erreur" role="alert">Identifiants invalides.</p>
-            }
-            <button type="submit" class="btn btn-principal" [disabled]="form.invalid || pending()">
-              Se connecter
-            </button>
-          </form>
-        }
-        <a routerLink="/" class="secondaire retour">← Retour au site</a>
-      </div>
+        </div>
+      </ui-arabesque-frame>
     </main>
+
+    <ng-template #local>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="pile formulaire">
+        <ui-text-field
+          label="E-mail"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          [required]="true"
+        />
+        <ui-text-field
+          label="Mot de passe"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          [required]="true"
+        />
+        @if (error()) {
+          <!-- Message générique : ne révèle pas si le compte existe -->
+          <ui-alert tone="danger" [autoHide]="false">Identifiants invalides.</ui-alert>
+        }
+        <button
+          uiButton
+          type="submit"
+          variant="secondary"
+          [loading]="pending()"
+          [disabled]="form.invalid"
+        >
+          Se connecter
+        </button>
+      </form>
+    </ng-template>
   `,
   styles: `
     .fond {
@@ -118,7 +111,7 @@ import { Sceau } from '../../shared/sceau';
       height: 100%;
       object-fit: cover;
       z-index: -1;
-      filter: brightness(0.6);
+      filter: brightness(0.5);
     }
     .connexion {
       min-height: 100vh;
@@ -127,14 +120,31 @@ import { Sceau } from '../../shared/sceau';
       padding: var(--imp-e-4);
     }
     .boite {
-      width: min(440px, 100%);
-      gap: var(--imp-e-5);
-      border-radius: var(--imp-rayon-xl);
-      padding: var(--imp-e-6);
+      width: min(460px, 100%);
     }
-    .conclave {
-      justify-self: stretch;
+    .contenu {
+      display: grid;
+      gap: var(--imp-e-4);
+    }
+    .tete {
+      display: grid;
+      justify-items: center;
+      gap: var(--imp-e-2);
       text-align: center;
+    }
+    .tete h1 {
+      font-size: var(--imp-taille-titre-s);
+      line-height: 1;
+    }
+    .aide {
+      font-size: var(--imp-taille-s);
+      text-align: center;
+    }
+    .formulaire {
+      gap: var(--imp-e-4);
+    }
+    .formulaire button {
+      justify-self: start;
     }
     .secours summary {
       cursor: pointer;
@@ -147,9 +157,7 @@ import { Sceau } from '../../shared/sceau';
       margin-bottom: var(--imp-e-3);
     }
     .retour {
-      display: inline-flex;
-      min-height: 44px;
-      align-items: center;
+      justify-self: center;
     }
   `,
 })

@@ -1,116 +1,143 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  UiButton,
+  UiLayout,
+  UiLayoutHeader,
+  UiMenu,
+  UiMenuGroup,
+  UiMenuItem,
+  UiSidebar,
+  UiSidebarFooter,
+  UiSidebarToggle,
+} from 'ic-angular-uikit';
 import { AuthService } from '../core/auth.service';
 import { Sceau } from '../shared/sceau';
 
+interface AdminLink {
+  readonly path: string;
+  readonly label: string;
+  readonly icon: string;
+  readonly exact: boolean;
+  /** Réservé aux administrateurs (les éditeurs n'ont que les actualités et la galerie) */
+  readonly admin: boolean;
+  readonly group: 'contenu' | 'clan';
+}
+
+/**
+ * Administration : ui-layout de l'UiKit, colonne de navigation repliable en rail (icônes seules),
+ * tiroir sur mobile.
+ */
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Sceau],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    UiLayout,
+    UiLayoutHeader,
+    UiSidebar,
+    UiSidebarFooter,
+    UiSidebarToggle,
+    UiMenu,
+    UiMenuGroup,
+    UiMenuItem,
+    UiButton,
+    Sceau,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="skip-link" href="#admin-contenu">Aller au contenu</a>
-    <div class="admin">
-      <aside class="cote">
+    <ui-layout contentLabel="Administration" class="admin">
+      <header uiLayoutHeader class="entete">
+        <button
+          uiButton
+          variant="ghost"
+          [iconOnly]="true"
+          icon="lucide:menu"
+          aria-label="Afficher ou réduire la navigation"
+          [uiSidebarToggle]="nav"
+        ></button>
         <a routerLink="/admin" class="marque">
-          <app-sceau [size]="40" [decorative]="true" />
-          <span
-            ><span class="gothique">Imperium</span><span class="libelle">Administration</span></span
-          >
+          <app-sceau [size]="36" [decorative]="true" />
+          <span class="gothique">Imperium</span>
+          <span class="libelle">Administration</span>
         </a>
-        <nav aria-label="Administration">
-          <ul role="list">
-            @for (link of links(); track link.path) {
-              <li>
+        <span class="espace"></span>
+        <span class="secondaire utilisateur">{{ auth.currentUser()?.displayName }}</span>
+      </header>
+
+      <ui-sidebar #nav ariaLabel="Navigation de l’administration" collapseTo="rail" mode="push">
+        <ui-menu ariaLabel="Administration">
+          @for (link of contenu(); track link.path) {
+            <a
+              uiMenuItem
+              [icon]="link.icon"
+              [routerLink]="link.path"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ exact: link.exact }"
+              ariaCurrentWhenActive="page"
+              >{{ link.label }}</a
+            >
+          }
+          @if (clan().length) {
+            <ui-menu-group label="Le clan">
+              @for (link of clan(); track link.path) {
                 <a
+                  uiMenuItem
+                  [icon]="link.icon"
                   [routerLink]="link.path"
-                  routerLinkActive="actif"
+                  routerLinkActive="is-active"
                   [routerLinkActiveOptions]="{ exact: link.exact }"
                   ariaCurrentWhenActive="page"
                   >{{ link.label }}</a
                 >
-              </li>
-            }
-          </ul>
-        </nav>
-        <div class="compte">
-          <p class="secondaire">{{ auth.currentUser()?.displayName }}</p>
-          <div class="ligne">
-            <a routerLink="/" class="btn btn-secondaire btn-petit">Voir le site</a>
-            <a routerLink="/ressources" class="btn btn-secondaire btn-petit">Espace membre</a>
-            <button type="button" class="btn btn-secondaire btn-petit" (click)="logout()">
-              Se déconnecter
-            </button>
-          </div>
+              }
+            </ui-menu-group>
+          }
+        </ui-menu>
+        <div uiSidebarFooter class="pied-colonne">
+          <a uiMenuItem icon="lucide:home" routerLink="/">Voir le site</a>
+          <a uiMenuItem icon="lucide:folder-open" routerLink="/ressources">Espace membre</a>
+          <button uiMenuItem icon="lucide:log-out" (click)="logout()">Se déconnecter</button>
         </div>
-      </aside>
-      <main id="admin-contenu" tabindex="-1" class="contenu">
+      </ui-sidebar>
+
+      <div class="contenu">
         <router-outlet />
-      </main>
-    </div>
+      </div>
+    </ui-layout>
   `,
   styles: `
-    .admin {
-      display: grid;
-      min-height: 100vh;
-    }
-    @media (min-width: 960px) {
-      .admin {
-        grid-template-columns: 260px 1fr;
-      }
-    }
-    .cote {
-      background: var(--imp-panneau);
-      border-right: 1px solid var(--imp-trait);
-      padding: var(--imp-e-5);
-      display: grid;
-      gap: var(--imp-e-5);
-      align-content: start;
+    .entete {
+      display: flex;
+      align-items: center;
+      gap: var(--imp-e-3);
+      padding: var(--imp-e-2) var(--imp-e-4);
+      border-bottom: 1px solid rgb(212 175 55 / 0.3);
+      background: var(--ui-color-surface);
     }
     .marque {
       display: flex;
       align-items: center;
-      gap: var(--imp-e-3);
+      gap: var(--imp-e-2);
       text-decoration: none;
+      color: inherit;
     }
     .marque .gothique {
-      display: block;
-      font-size: 1.6rem;
+      font-size: 1.5rem;
       line-height: 1;
     }
-    nav ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      gap: var(--imp-e-1);
+    .espace {
+      flex: 1;
     }
-    nav a {
-      display: flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 0 var(--imp-e-3);
-      border-radius: var(--imp-rayon-m);
-      text-decoration: none;
-      color: var(--imp-gris-sombre);
-      font-weight: 500;
-    }
-    nav a:hover {
-      color: var(--imp-ivoire);
-      background: var(--imp-panneau-2);
-    }
-    nav a.actif {
-      color: var(--imp-ivoire);
-      background: var(--imp-panneau-2);
-    }
-    .compte {
-      display: grid;
-      gap: var(--imp-e-3);
-      border-top: 1px solid var(--imp-trait);
-      padding-top: var(--imp-e-4);
+    @media (max-width: 640px) {
+      .marque .libelle,
+      .utilisateur {
+        display: none;
+      }
     }
     .contenu {
       padding: var(--imp-e-6) var(--imp-e-4);
-      outline: none;
       min-width: 0;
     }
     @media (min-width: 768px) {
@@ -124,21 +151,101 @@ export class AdminLayout {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected readonly links = computed(() => {
-    const all = [
-      { path: '/admin', label: 'Tableau de bord', exact: true, admin: false },
-      { path: '/admin/actualites', label: 'Actualités', exact: false, admin: false },
-      { path: '/admin/galerie', label: 'Galerie', exact: false, admin: false },
-      { path: '/admin/presentation', label: 'Présentation', exact: false, admin: true },
-      { path: '/admin/branches', label: 'Branches', exact: false, admin: true },
-      { path: '/admin/outils', label: 'Outils', exact: false, admin: true },
-      { path: '/admin/membres', label: 'Membres', exact: false, admin: true },
-      { path: '/admin/candidatures', label: 'Candidatures', exact: false, admin: true },
-      { path: '/admin/ressources', label: 'Ressources', exact: false, admin: true },
-      { path: '/admin/comptes', label: 'Comptes', exact: false, admin: true },
+  private readonly links = computed<AdminLink[]>(() => {
+    const all: AdminLink[] = [
+      {
+        path: '/admin',
+        label: 'Tableau de bord',
+        icon: 'lucide:layout-dashboard',
+        exact: true,
+        admin: false,
+        group: 'contenu',
+      },
+      {
+        path: '/admin/actualites',
+        label: 'Actualités',
+        icon: 'lucide:newspaper',
+        exact: false,
+        admin: false,
+        group: 'contenu',
+      },
+      {
+        path: '/admin/galerie',
+        label: 'Galerie',
+        icon: 'lucide:images',
+        exact: false,
+        admin: false,
+        group: 'contenu',
+      },
+      {
+        path: '/admin/presentation',
+        label: 'Présentation',
+        icon: 'lucide:book-open',
+        exact: false,
+        admin: true,
+        group: 'contenu',
+      },
+      {
+        path: '/admin/ressources',
+        label: 'Ressources',
+        icon: 'lucide:folder-open',
+        exact: false,
+        admin: true,
+        group: 'contenu',
+      },
+      {
+        path: '/admin/pied-de-page',
+        label: 'Pied de page',
+        icon: 'lucide:link',
+        exact: false,
+        admin: true,
+        group: 'contenu',
+      },
+      {
+        path: '/admin/branches',
+        label: 'Branches',
+        icon: 'lucide:shield',
+        exact: false,
+        admin: true,
+        group: 'clan',
+      },
+      {
+        path: '/admin/outils',
+        label: 'Outils',
+        icon: 'lucide:wrench',
+        exact: false,
+        admin: true,
+        group: 'clan',
+      },
+      {
+        path: '/admin/membres',
+        label: 'Membres',
+        icon: 'lucide:users',
+        exact: false,
+        admin: true,
+        group: 'clan',
+      },
+      {
+        path: '/admin/candidatures',
+        label: 'Candidatures',
+        icon: 'lucide:inbox',
+        exact: false,
+        admin: true,
+        group: 'clan',
+      },
+      {
+        path: '/admin/comptes',
+        label: 'Comptes',
+        icon: 'lucide:user-check',
+        exact: false,
+        admin: true,
+        group: 'clan',
+      },
     ];
     return all.filter((l) => !l.admin || this.auth.isAdmin());
   });
+  protected readonly contenu = computed(() => this.links().filter((l) => l.group === 'contenu'));
+  protected readonly clan = computed(() => this.links().filter((l) => l.group === 'clan'));
 
   protected logout(): void {
     this.auth.logout().subscribe({ complete: () => void this.router.navigate(['/']) });

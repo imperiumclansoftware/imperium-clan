@@ -67,7 +67,7 @@ final class ContentTest extends ApiTestCase
     {
         $this->client->loginUser($this->user('ROLE_EDITOR'));
 
-        $this->send('POST', '/api/admin/news', ['title' => 'Grande soirée', 'excerpt' => 'Résumé', 'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Corps']]]]], 'author' => 'Usurpateur', 'branches' => [Branch::ICG->value]]);
+        $this->send('POST', '/api/admin/news', ['title' => 'Grande soirée', 'excerpt' => 'Résumé', 'content' => '<p>Corps</p>', 'author' => 'Usurpateur', 'branches' => [Branch::ICG->value]]);
 
         self::assertResponseStatusCodeSame(201);
         $news = $this->json();
@@ -100,19 +100,21 @@ final class ContentTest extends ApiTestCase
     public function testNewsContentIsSanitizedAndRequired(): void
     {
         $this->client->loginUser($this->user('ROLE_EDITOR'));
-        $empty = ['type' => 'doc', 'content' => [['type' => 'paragraph']]];
-        $this->send('POST', '/api/admin/news', ['title' => 'Vide', 'excerpt' => 'Résumé', 'content' => $empty]);
-        self::assertResponseStatusCodeSame(422);
+        foreach (['', '<p></p><p><br></p>', '<script>alert(1)</script>'] as $empty) {
+            $this->send('POST', '/api/admin/news', ['title' => 'Vide', 'excerpt' => 'Résumé', 'content' => $empty]);
+            self::assertResponseStatusCodeSame(422);
+        }
 
-        $evil = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
-            ['type' => 'text', 'text' => 'clic', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'javascript:alert(1)']]]],
-        ]]]];
-        $this->send('POST', '/api/admin/news', ['title' => 'Piège', 'excerpt' => 'Résumé', 'content' => $evil]);
+        $this->send('POST', '/api/admin/news', ['title' => 'Piège', 'excerpt' => 'Résumé', 'content' => '<p><a href="javascript:alert(1)" onclick="x">clic</a><img src="https://evil.example/x.png"></p>']);
         self::assertResponseStatusCodeSame(201);
-        self::assertSame(['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'clic']]]]], $this->json()['content']);
+        self::assertSame('<p><a rel="noopener noreferrer nofollow ugc">clic</a></p>', $this->json()['content']);
+
+        // Le format de l'ancien éditeur n'est plus accepté
+        $this->send('POST', '/api/admin/news', ['title' => 'Ancien', 'excerpt' => 'Résumé', 'content' => ['type' => 'doc']]);
+        self::assertResponseStatusCodeSame(422);
     }
 
-    public function testLegacyPlainTextNewsIsServedAsDocument(): void
+    public function testLegacyPlainTextNewsIsServedAsHtml(): void
     {
         $article = new NewsArticle('ancienne', 'Ancienne', 'Résumé', "Ligne 1\n\nLigne 2", 'Auteur');
         $article->update('Ancienne', 'Résumé', "Ligne 1\n\nLigne 2", new \DateTimeImmutable('-1 day'));
@@ -120,15 +122,13 @@ final class ContentTest extends ApiTestCase
         $this->em->flush();
 
         $this->client->request('GET', '/api/public/news/ancienne');
-        $content = (array) $this->json()['content'];
-        self::assertSame('doc', $content['type']);
-        self::assertCount(2, (array) $content['content']);
+        self::assertSame('<p>Ligne 1</p><p>Ligne 2</p>', $this->json()['content']);
     }
 
     public function testDuplicateTitlesGetValidLowercaseSlugs(): void
     {
         $this->client->loginUser($this->user('ROLE_EDITOR'));
-        $content = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Corps']]]]];
+        $content = '<p>Corps</p>';
         $now = (new \DateTimeImmutable('-1 minute'))->format(\DATE_ATOM);
         $slugs = [];
         foreach ([1, 2] as $i) {

@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { UiButton, UiCard, UiCardFooter, UiCardMedia } from 'ic-angular-uikit';
 import { Resource } from '../../core/api/models';
 
 @Component({
   selector: 'app-resource-card',
+  imports: [UiCard, UiCardMedia, UiCardFooter, UiButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="carte ressource">
-      <div class="miniature">
+    <ui-card class="ressource">
+      <div uiCardMedia class="miniature">
         @if (resource().previewUrl; as preview) {
           <img [src]="preview" alt="" loading="lazy" />
         } @else {
@@ -18,10 +20,19 @@ import { Resource } from '../../core/api/models';
         <p class="secondaire">{{ resource().description }}</p>
       }
       <p class="code secondaire">{{ resource().format }} · {{ size() }}</p>
-      <a class="btn btn-secondaire btn-petit" [href]="resource().downloadUrl" download>
-        Télécharger<span class="visually-hidden"> {{ resource().title }}</span>
-      </a>
-    </article>
+      <footer uiCardFooter>
+        <a
+          uiButton
+          variant="secondary"
+          size="sm"
+          icon="lucide:download"
+          [href]="resource().downloadUrl"
+          download
+        >
+          Télécharger<span class="visually-hidden"> {{ resource().title }}</span>
+        </a>
+      </footer>
+    </ui-card>
   `,
   styles: `
     :host {
@@ -30,9 +41,7 @@ import { Resource } from '../../core/api/models';
     .ressource {
       height: 100%;
     }
-    .ressource .btn {
-      justify-self: start;
-    }
+
     h3 {
       font-size: var(--imp-taille-m);
     }

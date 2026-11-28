@@ -1,122 +1,44 @@
 import { TestBed } from '@angular/core/testing';
-import { RichDoc } from '../core/api/models';
-import { isSafeHref } from './rich-editor';
 import { RichText } from './rich-text';
 
 describe('RichText', () => {
-  function render(doc: RichDoc): HTMLElement {
+  async function render(html: string): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(RichText);
-    fixture.componentRef.setInput('doc', doc);
+    fixture.componentRef.setInput('html', html);
     fixture.detectChanges();
+    await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('rend les nœuds et les marques imbriquées sans HTML injecté', () => {
-    const el = render({
-      type: 'doc',
-      content: [
-        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Titre' }] },
-        {
-          type: 'paragraph',
-          content: [
-            { type: 'text', text: 'gras italique', marks: [{ type: 'bold' }, { type: 'italic' }] },
-          ],
-        },
-        { type: 'paragraph', content: [{ type: 'text', text: '<img src=x onerror=alert(1)>' }] },
-        {
-          type: 'bulletList',
-          content: [
-            {
-              type: 'listItem',
-              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'point' }] }],
-            },
-          ],
-        },
-      ],
-    });
-
-    expect(el.querySelector('h2')?.textContent).toBe('Titre');
-    expect(el.querySelector('strong > em')?.textContent).toBe('gras italique');
-    expect(el.querySelector('img')).toBeNull();
-    expect(el.textContent).toContain('<img src=x onerror=alert(1)>');
-    expect(el.querySelector('ul li')?.textContent).toBe('point');
-  });
-
-  it('n’ajoute aucun espace entre un mot mis en forme et la ponctuation', () => {
-    const el = render({
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [
-            { type: 'text', text: 'Salut ' },
-            { type: 'text', text: 'clan', marks: [{ type: 'bold' }] },
-            { type: 'text', text: ', à ce soir.' },
-          ],
-        },
-      ],
-    });
-
-    expect(el.querySelector('p')?.textContent).toBe('Salut clan, à ce soir.');
-  });
-
-  it('ouvre les liens sans transmettre l’origine et neutralise javascript:', () => {
-    const el = render({
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [
-            {
-              type: 'text',
-              text: 'site',
-              marks: [{ type: 'link', attrs: { href: 'https://www.imperiumclan.fr' } }],
-            },
-            {
-              type: 'text',
-              text: 'piège',
-              marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
-            },
-          ],
-        },
-      ],
-    });
-    const [ok, evil] = Array.from(el.querySelectorAll('a'));
-
-    expect(ok.getAttribute('rel')).toContain('noopener');
-    expect(ok.getAttribute('href')).toBe('https://www.imperiumclan.fr');
-    expect(evil.getAttribute('href')).toMatch(/^unsafe:/);
-  });
-});
-
-describe('isSafeHref', () => {
-  it('n’accepte que http(s) et mailto', () => {
-    expect(isSafeHref('https://avenger.imperiumclan.fr')).toBe(true);
-    expect(isSafeHref('mailto:contact@imperiumclan.fr')).toBe(true);
-    expect(isSafeHref('javascript:alert(1)')).toBe(false);
-    expect(isSafeHref('data:text/html,x')).toBe(false);
-  });
-  it('rend les images du site avec leur texte alternatif', () => {
-    const fixture = TestBed.createComponent(RichText);
-    fixture.componentRef.setInput('doc', {
-      type: 'doc',
-      content: [
-        {
-          type: 'image',
-          attrs: {
-            src: 'api/media/content/0b9a3c1e-5d7f-4a2b-9c8d-1e2f3a4b5c6d.webp',
-            alt: 'Le clan',
-          },
-        },
-      ],
-    } satisfies RichDoc);
-    fixture.detectChanges();
-
-    const img = (fixture.nativeElement as HTMLElement).querySelector('figure.image > img');
-    expect(img?.getAttribute('src')).toBe(
-      'api/media/content/0b9a3c1e-5d7f-4a2b-9c8d-1e2f3a4b5c6d.webp',
+  it('affiche la mise en forme autorisée et ouvre les liens externes dans un nouvel onglet', async () => {
+    const el = await render(
+      '<h2>Titre</h2><p><strong>gras</strong> <a href="https://www.imperiumclan.fr">Conclave</a></p>',
     );
-    expect(img?.getAttribute('alt')).toBe('Le clan');
-    expect(img?.getAttribute('loading')).toBe('lazy');
+    expect(el.querySelector('h2')?.textContent).toBe('Titre');
+    expect(el.querySelector('strong')?.textContent).toBe('gras');
+    const link = el.querySelector('a');
+    expect(link?.getAttribute('target')).toBe('_blank');
+    expect(link?.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('ne garde ni script, ni gestionnaire, ni lien javascript:', async () => {
+    const el = await render(
+      '<p onclick="alert(1)">texte<script>alert(1)</script><a href="javascript:alert(1)">piège</a></p>',
+    );
+    expect(el.querySelector('script')).toBeNull();
+    expect(el.querySelector('[onclick]')).toBeNull();
+    expect(
+      [...el.querySelectorAll('a')].some((a) => a.getAttribute('href')?.includes('javascript:')),
+    ).toBe(false);
+    expect(el.textContent).toContain('texte');
+  });
+
+  it('n’affiche que les images envoyées sur le site', async () => {
+    const own = 'api/media/content/0b9a3c1e-5d7f-4a2b-9c8d-1e2f3a4b5c6d.webp';
+    const el = await render(
+      `<figure><img src="${own}" alt="Le clan"></figure><figure><img src="https://evil.example/x.png" alt="pistage"></figure>`,
+    );
+    const images = [...el.querySelectorAll('img')].map((i) => i.getAttribute('src'));
+    expect(images).toEqual([own]);
   });
 });

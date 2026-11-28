@@ -1,4 +1,5 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
+import { UiFileEntry, UiFileListing } from 'ic-angular-uikit';
 import { Injectable, inject } from '@angular/core';
 import { ClanRank } from '../ranks';
 import { Observable, map } from 'rxjs';
@@ -6,7 +7,7 @@ import {
   AdminClanPage,
   AdminGalleryEvent,
   GalleryEventInput,
-  RichDoc,
+  RichHtml,
   BranchProfile,
   AdminAccount,
   AdminMember,
@@ -14,6 +15,8 @@ import {
   ResourceCategory,
   ResourceInput,
   AdminTool,
+  AdminFooterLink,
+  FooterLinkInput,
   ClanPageInput,
   GalleryImage,
   Items,
@@ -33,6 +36,21 @@ export class AdminApi {
   private readonly http = inject(HttpClient);
 
   // Outils
+  footerLinks(): Observable<AdminFooterLink[]> {
+    return this.http.get<Items<AdminFooterLink>>('api/admin/footer-links').pipe(map((r) => r.items));
+  }
+  createFooterLink(input: FooterLinkInput): Observable<AdminFooterLink> {
+    return this.http.post<AdminFooterLink>('api/admin/footer-links', input);
+  }
+  updateFooterLink(linkId: string, input: FooterLinkInput): Observable<AdminFooterLink> {
+    return this.http.put<AdminFooterLink>(`api/admin/footer-links/${id(linkId)}`, input);
+  }
+  deleteFooterLink(linkId: string): Observable<void> {
+    return this.http
+      .delete<unknown>(`api/admin/footer-links/${id(linkId)}`)
+      .pipe(map(() => undefined));
+  }
+
   tools(): Observable<AdminTool[]> {
     return this.http.get<Items<AdminTool>>('api/admin/tools').pipe(map((r) => r.items));
   }
@@ -76,14 +94,20 @@ export class AdminApi {
     return this.http.put<News>(`api/admin/news/${id(newsId)}`, input);
   }
   /** Image insérée dans un texte riche : renvoie son URL (api/media/content/…). */
-  uploadContentImage(file: File): Observable<{ url: string; width: number; height: number }> {
+  /** Bibliothèque des images des textes (UiFileListing). */
+  contentImages(): Observable<UiFileListing> {
+    return this.http.get<UiFileListing>('api/admin/content-images');
+  }
+  /** Envoi d'une image de texte : progression, puis l'élément créé (UiFileEntry). */
+  uploadContentImage(file: File): Observable<HttpEvent<UiFileEntry>> {
     const body = new FormData();
     body.append('file', file);
-    return this.http.post<{ url: string; width: number; height: number }>(
-      'api/admin/content-images',
-      body,
-    );
+    return this.http.post<UiFileEntry>('api/admin/content-images', body, {
+      reportProgress: true,
+      observe: 'events',
+    });
   }
+
   uploadCover(newsId: string, file: File): Observable<News> {
     const body = new FormData();
     body.append('file', file);
@@ -175,7 +199,7 @@ export class AdminApi {
   // Présentation des branches
   updateBranch(
     code: string,
-    input: { intro: string; content: RichDoc },
+    input: { intro: string; content: RichHtml },
   ): Observable<BranchProfile> {
     return this.http.put<BranchProfile>(`api/admin/branches/${id(code)}`, input);
   }

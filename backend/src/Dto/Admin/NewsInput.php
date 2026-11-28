@@ -10,7 +10,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class NewsInput
 {
     /**
-     * @param array<mixed> $content
      * @param list<string> $branches
      */
     public function __construct(
@@ -20,9 +19,10 @@ final readonly class NewsInput
         #[Assert\NotBlank]
         #[Assert\Length(max: 300)]
         public string $excerpt,
-        /** Document de l'éditeur (JSON ProseMirror/Tiptap), nettoyé par App\News\RichText. */
+        /** HTML de l'éditeur ui-rich-text-editor, nettoyé par App\News\RichText (HtmlSanitizer). */
+        #[Assert\Length(max: 200000)]
         #[Assert\NotBlank(message: 'Écris le texte de l’actualité.')]
-        public array $content,
+        public string $content,
         #[Assert\Unique]
         #[Assert\All([new Assert\Choice(choices: BranchList::VALUES)])]
         public array $branches = [],

@@ -1,43 +1,53 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { UiCard, UiCardFooter, UiCardHeader, UiCardMedia } from 'ic-angular-uikit';
 import { NewsSummary } from '../core/api/models';
 import { BranchPills } from './branch-pills';
 import { NewsIllustration } from './news-illustration';
 
 @Component({
   selector: 'app-news-card',
-  imports: [RouterLink, DatePipe, BranchPills, NewsIllustration],
+  imports: [
+    RouterLink,
+    DatePipe,
+    UiCard,
+    UiCardMedia,
+    UiCardHeader,
+    UiCardFooter,
+    BranchPills,
+    NewsIllustration,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="carte carte-lien actu">
+    <ui-card [interactive]="true" class="actu">
       <!-- Toujours une illustration (image envoyée ou remplacement) : cartes de hauteur homogène. -->
-      <app-news-illustration
-        class="couverture"
-        [src]="news().coverUrl"
-        [branches]="news().branches"
-      />
-      <p class="libelle">
-        @if (news().publishedAt; as date) {
-          <time [attr.datetime]="date">{{ date | date: 'd MMMM y' }}</time>
-        }
-      </p>
-      <h3>
-        <a [routerLink]="['/actualites', news().slug]" class="lien-etendu">{{ news().title }}</a>
-      </h3>
+      <app-news-illustration uiCardMedia [src]="news().coverUrl" [branches]="news().branches" />
+      <header uiCardHeader>
+        <p class="libelle">
+          @if (news().publishedAt; as date) {
+            <time [attr.datetime]="date">{{ date | date: 'd MMMM y' }}</time>
+          }
+        </p>
+        <h3>
+          <a [routerLink]="['/actualites', news().slug]" class="lien-etendu">{{ news().title }}</a>
+        </h3>
+      </header>
       <p class="secondaire">{{ news().excerpt }}</p>
       @if (news().branches.length) {
-        <app-branch-pills [branches]="news().branches" />
+        <footer uiCardFooter>
+          <app-branch-pills [branches]="news().branches" />
+        </footer>
       }
-    </article>
+    </ui-card>
   `,
   styles: `
+    :host {
+      display: block;
+    }
     .actu {
       position: relative;
-    }
-    .couverture {
-      margin: calc(-1 * var(--imp-e-5)) calc(-1 * var(--imp-e-5)) var(--imp-e-2);
-      border-radius: var(--imp-rayon-l) var(--imp-rayon-l) 0 0;
+      height: 100%;
     }
     h3 {
       font-size: var(--imp-taille-l);
@@ -45,18 +55,20 @@ import { NewsIllustration } from './news-illustration';
     }
     .lien-etendu {
       text-decoration: none;
+      color: inherit;
     }
+    /* Toute la carte est cliquable, le lien reste le seul élément focalisable */
     .lien-etendu::after {
       content: '';
       position: absolute;
       inset: 0;
-      border-radius: var(--imp-rayon-l);
+      border-radius: var(--ui-radius-lg);
     }
     .lien-etendu:focus-visible {
       outline: none;
     }
     .lien-etendu:focus-visible::after {
-      outline: 2px solid var(--imp-ivoire);
+      outline: 2px solid var(--ui-color-focus-ring);
       outline-offset: 3px;
     }
   `,

@@ -1,83 +1,101 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter } from 'rxjs';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { inject } from '@angular/core';
+import { PublicApi } from '../core/api/public-api';
 import { AuthService } from '../core/auth.service';
 import { backgroundUrl } from '../core/backgrounds';
 import { BranchTheme } from '../core/branch-theme';
+import {
+  UiAppBar,
+  UiAppBarEnd,
+  UiAppBarStart,
+  UiButton,
+  UiIcon,
+  UiMenu,
+  UiMenuItem,
+  UiOrnament,
+} from 'ic-angular-uikit';
 import { Bandeau } from '../shared/bandeau';
 
 @Component({
   selector: 'app-public-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Bandeau],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    UiAppBar,
+    UiAppBarStart,
+    UiAppBarEnd,
+    UiMenu,
+    UiMenuItem,
+    UiButton,
+    UiIcon,
+    UiOrnament,
+    NgTemplateOutlet,
+    Bandeau,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="skip-link" href="#contenu">Aller au contenu</a>
-    <header class="entete">
-      <div class="conteneur barre">
-        <a routerLink="/" class="marque" aria-label="Imperium Clan — accueil">
-          <img
-            src="brand/imperium-logo-horizontal-fond-sombre.svg"
-            alt=""
-            width="200"
-            height="59"
-          />
-        </a>
-        <button
-          type="button"
-          class="btn btn-secondaire btn-petit menu-bouton"
-          [attr.aria-expanded]="menuOpen()"
-          aria-controls="navigation"
-          (click)="menuOpen.set(!menuOpen())"
-        >
-          Menu
-        </button>
-        <nav id="navigation" aria-label="Navigation principale" [class.ouvert]="menuOpen()">
-          <ul role="list">
-            @for (link of links; track link.path) {
-              <li>
-                <a [routerLink]="link.path" routerLinkActive="actif" ariaCurrentWhenActive="page">{{
-                  link.label
-                }}</a>
-              </li>
-            }
-          </ul>
-          @if (auth.isAuthenticated()) {
-            <div class="compte">
-              @if (auth.isEditor()) {
-                <a routerLink="/admin" class="btn btn-secondaire btn-petit">Admin</a>
-              }
-              <button
-                type="button"
-                class="btn btn-secondaire btn-petit icone"
-                (click)="logout()"
-                aria-label="Se déconnecter"
-                title="Se déconnecter"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <path d="m16 17 5-5-5-5" />
-                  <path d="M21 12H9" />
-                </svg>
-              </button>
-            </div>
-          } @else {
-            <a routerLink="/rejoindre" class="btn btn-principal btn-petit">Rejoindre le clan</a>
+    <ui-app-bar class="entete" [sticky]="true" [breakpoint]="1080" menuLabel="Menu">
+      <a uiAppBarStart routerLink="/" class="marque" aria-label="Imperium Clan — accueil">
+        <img src="brand/imperium-logo-horizontal-fond-sombre.svg" alt="" width="200" height="59" />
+      </a>
+      <ui-menu orientation="horizontal" ariaLabel="Navigation principale">
+        @for (link of links; track link.path) {
+          <a
+            uiMenuItem
+            [routerLink]="link.path"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            >{{ link.label }}</a
+          >
+        }
+        @if (!auth.isAuthenticated()) {
+          <a
+            uiMenuItem
+            class="menu-rejoindre"
+            routerLink="/rejoindre"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            >Rejoindre le clan</a
+          >
+        }
+      </ui-menu>
+      <div uiAppBarEnd class="compte">
+        @if (auth.isAuthenticated()) {
+          @if (auth.isEditor()) {
+            <a
+              uiButton
+              class="bouton-admin"
+              variant="outline"
+              size="sm"
+              icon="lucide:shield"
+              routerLink="/admin"
+              >Admin</a
+            >
           }
-        </nav>
+          <button
+            uiButton
+            variant="ghost"
+            size="sm"
+            icon="lucide:log-out"
+            [iconOnly]="true"
+            aria-label="Se déconnecter"
+            title="Se déconnecter"
+            (click)="logout()"
+          ></button>
+        } @else {
+          <a uiButton size="sm" class="cta" routerLink="/rejoindre"
+            ><span class="cta-long">Rejoindre le clan</span
+            ><span class="cta-court">Rejoindre</span></a
+          >
+        }
       </div>
-    </header>
+    </ui-app-bar>
 
     <main id="contenu" tabindex="-1">
       <!-- Fond du clan sur tout le site ; il s'efface en fondu dans une zone de branche (qui a le sien). -->
@@ -90,40 +108,55 @@ import { Bandeau } from '../shared/bandeau';
     <footer class="pied">
       <div class="conteneur pied-contenu">
         <div class="pile">
+          <ui-ornament kind="flourish" class="pied-ornement" />
           <p class="gothique pied-titre">Imperium</p>
           <p class="secondaire">Jouer, regarder, raconter, coder.</p>
         </div>
         <nav aria-label="Liens de pied de page">
           <ul role="list" class="liens-apps">
-            <li>
-              <a href="https://www.imperiumclan.fr" rel="noopener">
-                <img src="brand/apps/conclave.svg" alt="" width="24" height="24" />Conclave
-              </a>
-            </li>
-            <li>
-              <a href="https://avenger.imperiumclan.fr" rel="noopener">
-                <img src="brand/apps/avenger.svg" alt="" width="24" height="24" />Avenger
-              </a>
-            </li>
+            @for (link of footerLinks(); track link.id) {
+              <li>
+                @if (link.url.startsWith('/')) {
+                  <a [routerLink]="link.url">
+                    <ng-container
+                      [ngTemplateOutlet]="iconeLien"
+                      [ngTemplateOutletContext]="{ $implicit: link.icon }"
+                    />{{ link.label }}
+                  </a>
+                } @else {
+                  <a [href]="link.url" rel="noopener">
+                    <ng-container
+                      [ngTemplateOutlet]="iconeLien"
+                      [ngTemplateOutletContext]="{ $implicit: link.icon }"
+                    />{{ link.label }}
+                  </a>
+                }
+              </li>
+            }
             <li>
               <a routerLink="/admin">
-                <span class="icone-app" aria-hidden="true">
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  </svg> </span
+                <span class="icone-app" aria-hidden="true"
+                  ><ui-icon name="lucide:shield" size="16px" /></span
                 >Administration
               </a>
             </li>
           </ul>
+          <ng-template #iconeLien let-icon>
+            @switch (icon) {
+              @case (null) {}
+              @case ('conclave') {
+                <img src="brand/apps/conclave.svg" alt="" width="24" height="24" />
+              }
+              @case ('avenger') {
+                <img src="brand/apps/avenger.svg" alt="" width="24" height="24" />
+              }
+              @default {
+                <span class="icone-app" aria-hidden="true"
+                  ><ui-icon [name]="'lucide:' + icon" size="16px"
+                /></span>
+              }
+            }
+          </ng-template>
         </nav>
       </div>
       <app-bandeau />
@@ -171,90 +204,57 @@ import { Bandeau } from '../shared/bandeau';
       );
     }
     .entete {
-      /* Liseré à la couleur d'accent : gris en neutre, couleur de la branche dans sa zone (animé). */
+      /* Liseré à la couleur d'accent : or par défaut, couleur de la branche dans sa zone (animé). */
       border-bottom: 2px solid var(--accent-trait);
-      background: var(--imp-noir);
-      position: sticky;
-      top: 0;
       z-index: 10;
-    }
-    .barre {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--imp-e-4);
-      min-height: 76px;
-      flex-wrap: wrap;
     }
     .marque img {
       width: 180px;
       height: auto;
     }
-    nav ul {
+    .compte {
+      display: flex;
+      align-items: center;
+      gap: var(--imp-e-2);
+    }
+    .menu-rejoindre {
+      display: none;
+    }
+    /* Petit écran : libellé court, pour laisser la place au bouton du menu. */
+    .cta-court {
+      display: none;
+    }
+    @media (max-width: 480px) {
+      .cta-long {
+        display: none;
+      }
+      .cta-court {
+        display: inline;
+      }
+    }
+    /* Petit écran : l'administration reste accessible par le lien du pied de page. */
+    @media (max-width: 480px) {
+      .bouton-admin {
+        display: none;
+      }
+    }
+    /* Très petit écran : l'appel « Rejoindre » est dans le menu (et sur l'accueil). */
+    @media (max-width: 400px) {
+      .compte .cta {
+        display: none;
+      }
+      .menu-rejoindre {
+        display: flex;
+      }
+    }
+    .pied nav ul {
       list-style: none;
       margin: 0;
       padding: 0;
     }
-    #navigation {
-      display: none;
-      width: 100%;
-      padding-bottom: var(--imp-e-4);
-      gap: var(--imp-e-3);
-      flex-direction: column;
-      align-items: stretch;
-    }
-    #navigation.ouvert {
-      display: flex;
-    }
-    #navigation ul {
-      display: grid;
-      gap: var(--imp-e-1);
-    }
-    #navigation ul a {
-      display: flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 0 var(--imp-e-3);
-      border-radius: var(--imp-rayon-m);
-      text-decoration: none;
-      color: var(--imp-gris-sombre);
-      font-weight: 500;
-    }
-    #navigation ul a:hover {
-      color: var(--imp-ivoire);
-      background: var(--imp-panneau);
-    }
-    #navigation ul a.actif {
-      color: var(--imp-ivoire);
-      background: var(--imp-panneau);
-      box-shadow: inset 0 -2px 0 var(--accent);
-    }
-    @media (min-width: 1024px) {
-      .menu-bouton {
-        display: none;
-      }
-      #navigation,
-      #navigation.ouvert {
-        display: flex;
-        width: auto;
-        padding: 0;
-        flex-direction: row;
-        align-items: center;
-        gap: var(--imp-e-5);
-      }
-      #navigation ul {
-        display: flex;
-        gap: var(--imp-e-1);
-      }
-    }
-    .compte .icone {
-      width: 44px;
-      padding: 0;
-    }
-    .compte {
-      display: flex;
-      gap: var(--imp-e-2);
-      flex-wrap: wrap;
+    .pied-ornement {
+      width: 120px;
+      color: var(--ui-ornament-color);
     }
     .pied {
       border-top: 1px solid var(--imp-trait);
@@ -312,7 +312,13 @@ export class PublicLayout {
   protected readonly theme = inject(BranchTheme);
   protected readonly fondClan = backgroundUrl('clan');
   private readonly router = inject(Router);
-  protected readonly menuOpen = signal(false);
+  /** Liens du pied de page, gérés dans l'administration (« Pied de page ») ; sans réponse : aucun. */
+  protected readonly footerLinks = toSignal(
+    inject(PublicApi)
+      .footerLinks()
+      .pipe(catchError(() => of([]))),
+    { initialValue: [] },
+  );
   protected readonly links = [
     { path: '/le-clan', label: 'Le clan' },
     { path: '/branches', label: 'Branches' },
@@ -325,14 +331,5 @@ export class PublicLayout {
 
   protected logout(): void {
     this.auth.logout().subscribe({ complete: () => void this.router.navigate(['/']) });
-  }
-
-  constructor() {
-    inject(Router)
-      .events.pipe(
-        filter((e) => e instanceof NavigationEnd),
-        takeUntilDestroyed(),
-      )
-      .subscribe(() => this.menuOpen.set(false));
   }
 }

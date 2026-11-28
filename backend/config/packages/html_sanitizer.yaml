@@ -1,0 +1,40 @@
+# Texte riche du site (actualités, présentation, branches, événements) : HTML produit par l'éditeur
+# ui-rich-text-editor d'IC Angular UiKit, NETTOYÉ À NOUVEAU ici avant enregistrement (même liste blanche).
+# Images : uniquement celles envoyées sur le site (api/media/content/…), vérifié en plus par App\News\RichText.
+framework:
+    html_sanitizer:
+        sanitizers:
+            app.rich_text_sanitizer:
+                default_action: drop
+                block_elements: [div, span, section, article, header, footer, main, aside, nav, picture, address, center, font, small, big, sub, sup, mark, abbr, cite, q, time, kbd, var, samp, label, table, thead, tbody, tfoot, tr, td, th, caption, dl, dt, dd, details, summary]
+                allow_elements:
+                    p: []
+                    h2: []
+                    h3: []
+                    h4: []
+                    blockquote: []
+                    pre: []
+                    ul: []
+                    ol: []
+                    li: []
+                    hr: []
+                    br: []
+                    strong: []
+                    b: []
+                    em: []
+                    i: []
+                    u: []
+                    s: []
+                    code: []
+                    a: [href]
+                    figure: []
+                    figcaption: []
+                    img: [src, alt, width, height]
+                allowed_link_schemes: [http, https, mailto]
+                allow_relative_links: true
+                allowed_media_schemes: []
+                allow_relative_medias: true
+                force_attributes:
+                    a:
+                        rel: noopener noreferrer nofollow ugc
+                max_input_length: 200000

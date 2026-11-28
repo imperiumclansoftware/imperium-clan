@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PublicApi } from '../../core/api/public-api';
 import { BRANCHES } from '../../core/branches';
+import { UiBranchBadge, UiButton, UiCard } from 'ic-angular-uikit';
 import { NewsCard } from '../../shared/news-card';
+import { SectionTitle } from '../../shared/section-title';
 import { remote } from '../../shared/remote';
 import { Sceau } from '../../shared/sceau';
 import { Status } from '../../shared/status';
@@ -10,7 +12,17 @@ import { ToolCard } from '../../shared/tool-card';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Sceau, NewsCard, ToolCard, Status],
+  imports: [
+    RouterLink,
+    UiButton,
+    UiCard,
+    UiBranchBadge,
+    Sceau,
+    SectionTitle,
+    NewsCard,
+    ToolCard,
+    Status,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="hero">
@@ -21,43 +33,47 @@ import { ToolCard } from '../../shared/tool-card';
           title="Sceau du clan Imperium : les quatre branches"
         />
         <div class="pile hero-texte">
-          <p class="libelle">Clan Imperium</p>
+          <p class="libelle">Clan <span class="gothique marque-texte">Imperium</span></p>
           <h1>Jouer, regarder, raconter, coder.</h1>
           <p class="accroche secondaire">
             Quatre branches, un seul clan — et chacun peut en rejoindre plusieurs.
           </p>
           <div class="ligne">
-            <a routerLink="/rejoindre" class="btn btn-principal">Rejoindre le clan</a>
-            <a routerLink="/membres" class="btn btn-secondaire">Découvrir les membres</a>
+            <a uiButton size="lg" routerLink="/rejoindre">Rejoindre le clan</a>
+            <a uiButton size="lg" variant="outline" icon="lucide:users" routerLink="/membres"
+              >Découvrir les membres</a
+            >
           </div>
         </div>
       </div>
     </section>
 
     <section class="conteneur section" aria-labelledby="titre-branches">
-      <div class="section-entete">
-        <p class="libelle">Nos branches</p>
-        <h2 class="gothique" id="titre-branches">Quatre voies, un sceau</h2>
-      </div>
+      <app-section-title
+        id="titre-branches"
+        eyebrow="Nos branches"
+        heading="Quatre voies, un sceau"
+      />
       <div class="grille">
         @for (b of branches; track b.code) {
-          <a class="carte branche" [routerLink]="['/branches', b.code.toLowerCase()]">
-            <app-sceau [branches]="[b.code]" [size]="64" [decorative]="true" />
-            <div class="pile">
-              <p class="sigle" [style.color]="b.color">{{ b.code }}</p>
-              <h3>{{ b.name }}</h3>
-              <p class="secondaire">{{ b.tagline }}</p>
-            </div>
+          <a class="lien-carte" [routerLink]="['/branches', b.code.toLowerCase()]">
+            <ui-card [interactive]="true" class="branche">
+              <div class="branche-contenu">
+                <app-sceau [branches]="[b.code]" [size]="64" [decorative]="true" />
+                <div class="pile">
+                  <ui-branch-badge [branch]="b.uikit" />
+                  <h3>{{ b.name }}</h3>
+                  <p class="secondaire">{{ b.tagline }}</p>
+                </div>
+              </div>
+            </ui-card>
           </a>
         }
       </div>
     </section>
 
     <section class="conteneur section" aria-labelledby="titre-outils">
-      <div class="section-entete">
-        <p class="libelle">Les outils du clan</p>
-        <h2 class="gothique" id="titre-outils">Nos quartiers</h2>
-      </div>
+      <app-section-title id="titre-outils" eyebrow="Les outils du clan" heading="Nos quartiers" />
       @let t = tools();
       <app-status [state]="t.state" [empty]="t.state === 'ok' && t.value.length === 0" />
       @if (t.state === 'ok') {
@@ -66,15 +82,14 @@ import { ToolCard } from '../../shared/tool-card';
             <app-tool-card [tool]="tool" />
           }
         </div>
-        <a routerLink="/outils" class="btn btn-secondaire voir-tout">Tous les outils par branche</a>
+        <a uiButton variant="ghost" iconEnd="lucide:wrench" routerLink="/outils" class="voir-tout"
+          >Tous les outils par branche</a
+        >
       }
     </section>
 
     <section class="conteneur section" aria-labelledby="titre-actus">
-      <div class="section-entete">
-        <p class="libelle">Actualités</p>
-        <h2 class="gothique" id="titre-actus">Les dernières nouvelles</h2>
-      </div>
+      <app-section-title id="titre-actus" eyebrow="Actualités" heading="Les dernières nouvelles" />
       @let n = news();
       <app-status
         [state]="n.state"
@@ -87,7 +102,14 @@ import { ToolCard } from '../../shared/tool-card';
             <app-news-card [news]="item" />
           }
         </div>
-        <a routerLink="/actualites" class="btn btn-secondaire voir-tout">Toutes les actualités</a>
+        <a
+          uiButton
+          variant="ghost"
+          iconEnd="lucide:newspaper"
+          routerLink="/actualites"
+          class="voir-tout"
+          >Toutes les actualités</a
+        >
       }
     </section>
   `,
@@ -104,6 +126,7 @@ import { ToolCard } from '../../shared/tool-card';
     }
     .hero-grille {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--imp-e-7);
       align-items: center;
       justify-items: center;
@@ -115,6 +138,14 @@ import { ToolCard } from '../../shared/tool-card';
     }
     .hero-texte .ligne {
       justify-content: center;
+    }
+    /* Écran très étroit : les libellés des boutons passent à la ligne plutôt que de déborder. */
+    .hero-texte .ligne a {
+      max-width: 100%;
+      text-align: center;
+    }
+    .hero-texte .ligne a ::ng-deep .ui-button__label {
+      white-space: normal;
     }
     .hero-sceau {
       width: min(300px, 70vw);
@@ -143,18 +174,32 @@ import { ToolCard } from '../../shared/tool-card';
         justify-content: flex-start;
       }
     }
+    .lien-carte {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      border-radius: var(--ui-radius-lg);
+    }
     .branche {
-      grid-template-columns: auto 1fr;
+      height: 100%;
+    }
+    .branche-contenu {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
       align-items: start;
       gap: var(--imp-e-4);
     }
-    .sigle {
-      font-size: var(--imp-taille-xs);
-      font-weight: 700;
-      letter-spacing: 0.16em;
+    .marque-texte {
+      font-size: 1.1rem;
+      letter-spacing: 0;
+      color: var(--ui-imp-gold-light);
     }
     .voir-tout {
       justify-self: start;
+      max-width: 100%;
+    }
+    .voir-tout ::ng-deep .ui-button__label {
+      white-space: normal;
     }
   `,
 })

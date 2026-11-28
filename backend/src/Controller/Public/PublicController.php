@@ -13,6 +13,7 @@ use App\Entity\JoinRequest;
 use App\Enum\Branch;
 use App\Repository\BranchProfileRepository;
 use App\Repository\ClanPageRepository;
+use App\Repository\FooterLinkRepository;
 use App\Repository\GalleryEventRepository;
 use App\Repository\GalleryImageRepository;
 use App\Repository\MemberRepository;
@@ -44,6 +45,12 @@ final class PublicController extends AbstractController
     public function tools(ToolRepository $tools): JsonResponse
     {
         return $this->json(['items' => array_map(static fn ($t) => Presenter::tool($t), $tools->findAllOrdered(publishedOnly: true))]);
+    }
+
+    #[Route('/footer-links', name: 'public_footer_links', methods: ['GET'])]
+    public function footerLinks(FooterLinkRepository $links): JsonResponse
+    {
+        return $this->json(['items' => array_map(static fn ($l) => Presenter::footerLink($l), $links->findAllOrdered(publishedOnly: true))]);
     }
 
     #[Route('/pages', name: 'public_pages', methods: ['GET'])]

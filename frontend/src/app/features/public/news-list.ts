@@ -1,20 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { PublicApi } from '../../core/api/public-api';
 import { NewsSummary } from '../../core/api/models';
+import { UiAlert, UiButton, UiLoader } from 'ic-angular-uikit';
+import { PageHeader } from '../../shared/page-header';
 import { NewsCard } from '../../shared/news-card';
 
 const PAGE_SIZE = 12;
 
 @Component({
   selector: 'app-news-list',
-  imports: [NewsCard],
+  imports: [UiAlert, UiButton, UiLoader, PageHeader, NewsCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="conteneur">
-      <header class="page-entete">
-        <p class="libelle">Actualités</p>
-        <h1>La chronique du clan</h1>
-      </header>
+      <app-page-header eyebrow="Actualités" heading="La chronique du clan" />
 
       @if (items().length) {
         <div class="grille-l">
@@ -26,12 +25,14 @@ const PAGE_SIZE = 12;
         <p class="secondaire">Pas encore d’actualité publiée.</p>
       }
       @if (error()) {
-        <p class="erreur" role="alert">Impossible de charger les actualités pour le moment.</p>
+        <ui-alert tone="danger" [autoHide]="false">
+          Impossible de charger les actualités pour le moment.
+        </ui-alert>
       }
-      @if (loading()) {
-        <p class="secondaire" role="status">Chargement…</p>
+      @if (loading() && !items().length) {
+        <ui-loader label="Chargement des actualités…" [delay]="200" />
       } @else if (hasMore()) {
-        <button type="button" class="btn btn-secondaire plus" (click)="load()">
+        <button uiButton variant="outline" class="plus" [loading]="loading()" (click)="load()">
           Charger plus d’actualités
         </button>
       }

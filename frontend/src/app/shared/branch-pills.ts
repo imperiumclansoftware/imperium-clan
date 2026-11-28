@@ -1,16 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { UiBranchBadge } from 'ic-angular-uikit';
 import { BRANCHES, BranchCode } from '../core/branches';
 
-/** Pastilles de branche : rond de couleur + sigle (la couleur n'est jamais le seul indice). */
+/** Badges des branches (ui-branch-badge de l'UiKit), dans l'ordre officiel ICG, ICF, ICC, ICS. */
 @Component({
   selector: 'app-branch-pills',
+  imports: [UiBranchBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ul class="ligne" role="list" aria-label="Branches">
+    <ul role="list" aria-label="Branches">
       @for (b of list(); track b.code) {
-        <li class="pastille" [style.--pastille]="b.color" [attr.title]="b.name">
-          {{ format() === 'moyen' ? b.code + ' · ' + b.short : b.code }}
-          <span class="visually-hidden">{{ b.name }}</span>
+        <li>
+          <ui-branch-badge [branch]="b.uikit" [display]="format() === 'moyen' ? 'full' : 'short'" />
         </li>
       }
     </ul>
@@ -20,6 +21,8 @@ import { BRANCHES, BranchCode } from '../core/branches';
       list-style: none;
       margin: 0;
       padding: 0;
+      display: flex;
+      flex-wrap: wrap;
       gap: var(--imp-e-2);
     }
   `,
@@ -27,8 +30,6 @@ import { BRANCHES, BranchCode } from '../core/branches';
 export class BranchPills {
   readonly branches = input.required<readonly BranchCode[]>();
   readonly format = input<'etroit' | 'moyen'>('etroit');
-
-  /** Ordre officiel ICG, ICF, ICC, ICS quel que soit l'ordre reçu. */
   protected readonly list = computed(() =>
     BRANCHES.filter((b) => this.branches().includes(b.code)),
   );

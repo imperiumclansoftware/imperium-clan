@@ -14,6 +14,7 @@ import {
   News,
   NewsSummary,
   Tool,
+  FooterLink,
 } from './models';
 
 /** API publique : lecture seule, sans authentification. */
@@ -23,6 +24,10 @@ export class PublicApi {
 
   members(): Observable<Member[]> {
     return this.http.get<Items<Member>>('api/public/members').pipe(map((r) => r.items));
+  }
+
+  footerLinks(): Observable<FooterLink[]> {
+    return this.http.get<Items<FooterLink>>('api/public/footer-links').pipe(map((r) => r.items));
   }
 
   tools(): Observable<Tool[]> {

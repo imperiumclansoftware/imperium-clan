@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { UiAlert, UiLoader } from 'ic-angular-uikit';
 
-/** États de chargement et d'erreur uniformes. */
+/** État d'un chargement : loader UiKit, erreur (ui-alert) ou liste vide. */
 @Component({
   selector: 'app-status',
+  imports: [UiLoader, UiAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (state() === 'loading') {
-      <p class="secondaire" role="status">Chargement…</p>
+      <ui-loader label="Chargement…" [delay]="200" />
     } @else if (state() === 'error') {
-      <p class="erreur" role="alert">
+      <ui-alert tone="danger" [autoHide]="false">
         Impossible de charger le contenu pour le moment. Réessaie dans un instant.
-      </p>
+      </ui-alert>
     } @else if (empty()) {
       <p class="secondaire">{{ emptyText() }}</p>
     }

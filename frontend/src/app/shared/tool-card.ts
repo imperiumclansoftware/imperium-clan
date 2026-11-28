@@ -1,46 +1,43 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { UiButton, UiCard, UiCardFooter, UiCardHeader } from 'ic-angular-uikit';
 import { Tool } from '../core/api/models';
 import { BranchPills } from './branch-pills';
 
 @Component({
   selector: 'app-tool-card',
-  imports: [BranchPills],
+  imports: [UiCard, UiCardHeader, UiCardFooter, UiButton, BranchPills],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="carte outil">
-      <div class="ligne entre">
+    <ui-card class="outil">
+      <header uiCardHeader>
         <h3>{{ tool().name }}</h3>
         <app-branch-pills [branches]="tool().branches" />
-      </div>
+      </header>
       <p class="secondaire">{{ tool().description }}</p>
       <p class="code secondaire">{{ host() }}</p>
-      <a class="btn btn-secondaire" [href]="tool().url" target="_blank" rel="noopener noreferrer">
-        Ouvrir {{ tool().name }}<span class="visually-hidden"> (nouvel onglet)</span>
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+      <footer uiCardFooter>
+        <a
+          uiButton
+          variant="secondary"
+          iconEnd="lucide:external-link"
+          [href]="tool().url"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Ouvrir {{ tool().name }}<span class="visually-hidden"> (nouvel onglet)</span></a
         >
-          <path d="M7 17 17 7M8 7h9v9" />
-        </svg>
-      </a>
-    </article>
+      </footer>
+    </ui-card>
   `,
   styles: `
-    .entre {
-      justify-content: space-between;
+    :host {
+      display: block;
     }
-    h3 {
-      font-size: var(--imp-taille-l);
+    .outil {
+      height: 100%;
     }
-    .btn {
-      justify-self: start;
+    header {
+      display: grid;
+      gap: var(--imp-e-2);
     }
   `,
 })

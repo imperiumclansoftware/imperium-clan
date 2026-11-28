@@ -15,11 +15,13 @@ import { PublicApi } from '../../core/api/public-api';
 import { backgroundUrl } from '../../core/backgrounds';
 import { BranchTheme } from '../../core/branch-theme';
 import { BRANCHES, BranchCode, BranchInfo } from '../../core/branches';
+import { UiArabesqueFrame, UiButton, UiCard } from 'ic-angular-uikit';
 import { NewsCard } from '../../shared/news-card';
+import { RankBadge } from '../../shared/rank-badge';
+import { SectionTitle } from '../../shared/section-title';
 import { RichText } from '../../shared/rich-text';
 import { isRichEmpty } from '../../core/rich';
 import { remote } from '../../shared/remote';
-import { rankLabel } from '../../core/ranks';
 import { Sceau } from '../../shared/sceau';
 import { ToolCard } from '../../shared/tool-card';
 
@@ -29,7 +31,19 @@ import { ToolCard } from '../../shared/tool-card';
  */
 @Component({
   selector: 'app-branch-zone',
-  imports: [RouterLink, RouterLinkActive, Sceau, ToolCard, NewsCard, RichText],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    UiButton,
+    UiCard,
+    UiArabesqueFrame,
+    SectionTitle,
+    RankBadge,
+    Sceau,
+    ToolCard,
+    NewsCard,
+    RichText,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Fonds des branches superposés : celui de la branche active apparaît en fondu (même durée que la couleur). -->
@@ -71,16 +85,16 @@ import { ToolCard } from '../../shared/tool-card';
             <h1 [id]="'titre-' + b.code">{{ b.name }}</h1>
             <p class="intro">{{ profile()?.intro ?? b.tagline }}</p>
             <div class="ligne">
-              <a
-                routerLink="/rejoindre"
-                [queryParams]="{ branches: b.code }"
-                class="btn btn-principal"
+              <a uiButton size="lg" routerLink="/rejoindre" [queryParams]="{ branches: b.code }"
                 >Rejoindre la branche</a
               >
               <a
+                uiButton
+                size="lg"
+                variant="outline"
+                icon="lucide:users"
                 routerLink="/membres"
                 [queryParams]="{ branches: b.code }"
-                class="btn btn-secondaire"
                 >Tous ses membres</a
               >
             </div>
@@ -90,30 +104,37 @@ import { ToolCard } from '../../shared/tool-card';
         @if (profile(); as pr) {
           @if (!isEmpty(pr.content)) {
             <section class="section texte-branche" aria-label="Présentation">
-              <app-rich-text [doc]="pr.content" />
+              <ui-arabesque-frame [variant]="b.uikit" ornament="corners">
+                <app-rich-text [html]="pr.content" />
+              </ui-arabesque-frame>
             </section>
           }
         }
 
         <section class="section" aria-labelledby="titre-membres">
-          <div class="section-entete">
-            <p class="libelle accent">Membres</p>
-            <h2 class="gothique" id="titre-membres">Ils portent l’arc {{ b.short }}</h2>
-          </div>
+          <app-section-title
+            id="titre-membres"
+            eyebrow="Membres"
+            [heading]="'Ils portent l’arc ' + b.short"
+          />
           @if (members().length) {
             <ul class="grille membres" role="list">
               @for (m of members(); track m.id) {
-                <li class="carte membre">
-                  <app-sceau
-                    [branches]="m.branches"
-                    [size]="56"
-                    [avatar]="m.avatarUrl"
-                    [decorative]="true"
-                  />
-                  <div class="pile nom">
-                    <p class="pseudo">{{ m.pseudo }}</p>
-                    <span class="grade" [attr.data-grade]="m.rank">{{ rankLabel(m.rank) }}</span>
-                  </div>
+                <li>
+                  <ui-card class="membre">
+                    <div class="membre-contenu">
+                      <app-sceau
+                        [branches]="m.branches"
+                        [size]="56"
+                        [avatar]="m.avatarUrl"
+                        [decorative]="true"
+                      />
+                      <div class="pile nom">
+                        <p class="pseudo">{{ m.pseudo }}</p>
+                        <app-rank-badge [rank]="m.rank" />
+                      </div>
+                    </div>
+                  </ui-card>
                 </li>
               }
             </ul>
@@ -123,10 +144,11 @@ import { ToolCard } from '../../shared/tool-card';
         </section>
 
         <section class="section" aria-labelledby="titre-outils">
-          <div class="section-entete">
-            <p class="libelle accent">Outils</p>
-            <h2 class="gothique" id="titre-outils">Les quartiers de la branche</h2>
-          </div>
+          <app-section-title
+            id="titre-outils"
+            eyebrow="Outils"
+            heading="Les quartiers de la branche"
+          />
           @if (tools().length) {
             <div class="grille-l">
               @for (tool of tools(); track tool.id) {
@@ -139,10 +161,11 @@ import { ToolCard } from '../../shared/tool-card';
         </section>
 
         <section class="section" aria-labelledby="titre-actus">
-          <div class="section-entete">
-            <p class="libelle accent">Actualités</p>
-            <h2 class="gothique" id="titre-actus">Les nouvelles de la branche</h2>
-          </div>
+          <app-section-title
+            id="titre-actus"
+            eyebrow="Actualités"
+            heading="Les nouvelles de la branche"
+          />
           @if (news().length) {
             <div class="grille-l">
               @for (item of news(); track item.id) {
@@ -297,10 +320,13 @@ import { ToolCard } from '../../shared/tool-card';
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
     }
     .membre {
-      grid-template-columns: auto 1fr;
+      --ui-card-padding: var(--imp-e-4);
+    }
+    .membre-contenu {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr);
       align-items: center;
       gap: var(--imp-e-3);
-      padding: var(--imp-e-4);
     }
     .pseudo {
       font-weight: 600;
@@ -336,7 +362,6 @@ export class BranchZone implements OnDestroy {
 
   protected readonly branches = BRANCHES;
   protected readonly isEmpty = isRichEmpty;
-  protected readonly rankLabel = rankLabel;
   protected readonly branch = computed<BranchInfo | null>(
     () => BRANCHES.find((b) => b.code === this.code().toUpperCase()) ?? null,
   );

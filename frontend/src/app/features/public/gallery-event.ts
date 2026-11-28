@@ -6,6 +6,8 @@ import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { GalleryEventDetail } from '../../core/api/models';
 import { PublicApi } from '../../core/api/public-api';
+import { UiAlert, UiButton, UiLoader } from 'ic-angular-uikit';
+import { PageHeader } from '../../shared/page-header';
 import { BranchPills } from '../../shared/branch-pills';
 import { GalleryGrid } from '../../shared/gallery-grid';
 import { RichText } from '../../shared/rich-text';
@@ -19,35 +21,60 @@ type State =
 
 @Component({
   selector: 'app-gallery-event',
-  imports: [RouterLink, DatePipe, BranchPills, GalleryGrid, RichText],
+  imports: [
+    RouterLink,
+    DatePipe,
+    UiButton,
+    UiLoader,
+    UiAlert,
+    PageHeader,
+    BranchPills,
+    GalleryGrid,
+    RichText,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="conteneur">
-      <p class="retour"><a routerLink="/galerie">← Galerie</a></p>
+      <a
+        uiButton
+        variant="ghost"
+        size="sm"
+        icon="lucide:arrow-left"
+        routerLink="/galerie"
+        class="retour"
+        >Galerie</a
+      >
       @let e = event();
       @if (e.state === 'loading') {
-        <p class="secondaire" role="status">Chargement…</p>
+        <ui-loader label="Chargement de l’événement…" [delay]="200" />
       } @else if (e.state === 'missing') {
-        <h1>Événement introuvable</h1>
-        <p class="secondaire">Il a peut-être été retiré.</p>
+        <app-page-header heading="Événement introuvable" lead="Il a peut-être été retiré." />
       } @else if (e.state === 'error') {
-        <p class="erreur" role="alert">Impossible de charger cet événement pour le moment.</p>
+        <ui-alert tone="danger" [autoHide]="false">
+          Impossible de charger cet événement pour le moment.
+        </ui-alert>
       } @else {
-        <header class="page-entete">
-          <p class="libelle">
-            <time [attr.datetime]="e.value.date">{{ e.value.date | date: 'd MMMM y' }}</time> ·
-            {{ e.value.imageCount }} photo{{ e.value.imageCount > 1 ? 's' : '' }}
-          </p>
-          <h1>{{ e.value.title }}</h1>
+        <app-page-header
+          [eyebrow]="
+            (e.value.date | date: 'd MMMM y') +
+            ' · ' +
+            e.value.imageCount +
+            ' photo' +
+            (e.value.imageCount > 1 ? 's' : '')
+          "
+          [heading]="e.value.title"
+        >
           @if (e.value.branches.length) {
             <app-branch-pills [branches]="e.value.branches" format="moyen" />
           }
-          @if (!isEmpty(e.value.description)) {
-            <app-rich-text [doc]="e.value.description" />
-          }
-        </header>
+        </app-page-header>
+        @if (!isEmpty(e.value.description)) {
+          <div class="description">
+            <app-rich-text [html]="e.value.description" />
+          </div>
+        }
         @if (e.value.images.length) {
-          <app-gallery-grid [images]="e.value.images" />
+          <app-gallery-grid [images]="e.value.images" [label]="'Photos : ' + e.value.title" />
         } @else {
           <p class="secondaire">Les photos arrivent bientôt.</p>
         }
@@ -55,19 +82,18 @@ type State =
     </div>
   `,
   styles: `
-    .retour a {
-      color: var(--imp-gris-sombre);
-      text-decoration: none;
-      display: inline-flex;
-      min-height: 44px;
-      align-items: center;
-      margin-top: var(--imp-e-5);
+    .conteneur {
+      padding-top: var(--imp-e-6);
+      display: grid;
+      gap: var(--imp-e-4);
     }
-    .retour a:hover {
-      color: var(--imp-ivoire);
+    .retour {
+      justify-self: start;
     }
-    .page-entete {
-      padding-top: var(--imp-e-4);
+    .description {
+      max-width: 68ch;
+      margin-inline: auto;
+      margin-bottom: var(--imp-e-5);
     }
   `,
 })

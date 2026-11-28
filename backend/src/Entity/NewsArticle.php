@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
-/** Actualité. Brouillon tant que publishedAt est nul ou dans le futur. Corps : JSON de l'éditeur (App\News\RichText). */
+/** Actualité. Brouillon tant que publishedAt est nul ou dans le futur. Corps : HTML nettoyé (App\News\RichText). */
 #[ORM\Entity(repositoryClass: NewsArticleRepository::class)]
 #[ORM\Index(name: 'idx_news_published', columns: ['published_at'])]
 #[ORM\Index(name: 'idx_news_cover', columns: ['cover_file'])]

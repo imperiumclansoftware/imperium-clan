@@ -32,7 +32,7 @@ final readonly class ResourceStorage
     public const array PREVIEWABLE = ['image/png', 'image/jpeg', 'image/webp'];
 
     public function __construct(
-        #[Autowire('%kernel.project_dir%/var/uploads/resources')]
+        #[Autowire('%app.uploads_dir%/resources')]
         private string $directory,
     ) {
     }

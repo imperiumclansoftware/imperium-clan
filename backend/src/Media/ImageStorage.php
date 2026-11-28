@@ -21,7 +21,7 @@ final readonly class ImageStorage
     public const array FOLDERS = ['avatars', 'gallery', 'news', 'content'];
 
     public function __construct(
-        #[Autowire('%kernel.project_dir%/var/uploads')]
+        #[Autowire('%app.uploads_dir%')]
         private string $root,
     ) {
     }
@@ -73,6 +73,40 @@ final readonly class ImageStorage
         $path = $this->directory($folder).'/'.$name;
 
         return is_file($path) ? $path : null;
+    }
+
+    /**
+     * Images d'un dossier, les plus récentes d'abord (au plus $limit).
+     *
+     * @return list<array{file: string, size: int, modifiedAt: int, width: int, height: int, mime: string}>
+     */
+    public function list(string $folder, int $limit = 500): array
+    {
+        $files = [];
+        foreach (glob($this->directory($folder).'/*') ?: [] as $path) {
+            $name = basename($path);
+            if (null === $this->path($folder, $name)) {
+                continue;
+            }
+            $files[] = ['path' => $path, 'file' => $name, 'modifiedAt' => (int) filemtime($path)];
+        }
+        usort($files, static fn (array $a, array $b): int => [$b['modifiedAt'], $a['file']] <=> [$a['modifiedAt'], $b['file']]);
+
+        $out = [];
+        foreach (\array_slice($files, 0, $limit) as $f) {
+            $size = @getimagesize($f['path']);
+            $extension = pathinfo($f['file'], \PATHINFO_EXTENSION);
+            $out[] = [
+                'file' => $f['file'],
+                'size' => (int) filesize($f['path']),
+                'modifiedAt' => $f['modifiedAt'],
+                'width' => false === $size ? 0 : $size[0],
+                'height' => false === $size ? 0 : $size[1],
+                'mime' => (string) array_search($extension, self::ALLOWED_MIME, true),
+            ];
+        }
+
+        return $out;
     }
 
     public function delete(string $folder, ?string $name): void

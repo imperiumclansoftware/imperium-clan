@@ -6,6 +6,7 @@ namespace App\Api;
 
 use App\Entity\BranchProfile;
 use App\Entity\ClanPage;
+use App\Entity\FooterLink;
 use App\Entity\GalleryEvent;
 use App\Entity\GalleryImage;
 use App\Entity\JoinRequest;
@@ -48,7 +49,7 @@ final class Presenter
     {
         $b = $p->getBranch();
 
-        return ['code' => $b->value, 'name' => $b->label(), 'short' => $b->shortName(), 'intro' => $p->getIntro(), 'content' => RichText::decode($p->getBody())];
+        return ['code' => $b->value, 'name' => $b->label(), 'short' => $b->shortName(), 'intro' => $p->getIntro(), 'content' => RichText::toHtml($p->getBody())];
     }
 
     /** @return array<string, mixed> */
@@ -66,9 +67,17 @@ final class Presenter
     }
 
     /** @return array<string, mixed> */
+    public static function footerLink(FooterLink $l, bool $admin = false): array
+    {
+        $out = ['id' => (string) $l->getId(), 'label' => $l->getLabel(), 'url' => $l->getUrl(), 'icon' => $l->getIcon()];
+
+        return $admin ? $out + ['position' => $l->getPosition(), 'published' => $l->isPublished()] : $out;
+    }
+
+    /** @return array<string, mixed> */
     public static function page(ClanPage $p, bool $admin = false): array
     {
-        $out = ['id' => (string) $p->getId(), 'slug' => $p->getSlug(), 'title' => $p->getTitle(), 'content' => RichText::decode($p->getBody())];
+        $out = ['id' => (string) $p->getId(), 'slug' => $p->getSlug(), 'title' => $p->getTitle(), 'content' => RichText::toHtml($p->getBody())];
 
         return $admin ? $out + ['position' => $p->getPosition(), 'published' => $p->isPublished()] : $out;
     }
@@ -91,7 +100,7 @@ final class Presenter
     /** @return array<string, mixed> */
     public static function news(NewsArticle $n): array
     {
-        return self::newsSummary($n) + ['content' => RichText::decode($n->getBody())];
+        return self::newsSummary($n) + ['content' => RichText::toHtml($n->getBody())];
     }
 
     /** @return array<string, mixed> */
@@ -102,7 +111,7 @@ final class Presenter
             'slug' => $e->getSlug(),
             'title' => $e->getTitle(),
             'date' => $e->getDate()->format('Y-m-d'),
-            'description' => RichText::decode($e->getDescription()),
+            'description' => RichText::toHtml($e->getDescription()),
             'branches' => Branch::toValues($e->getBranches()),
             'imageCount' => $imageCount,
             'coverUrl' => null === $cover ? null : self::media('gallery', $cover->getFile()),

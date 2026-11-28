@@ -1,102 +1,137 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  UiAlert,
+  UiBadge,
+  UiButton,
+  UiCard,
+  UiCardHeader,
+  UiSwitch,
+  UiTextField,
+} from 'ic-angular-uikit';
 import { AdminApi } from '../../core/api/admin-api';
 import { apiErrorMessage } from '../../core/api/errors';
 import { AdminClanPage } from '../../core/api/models';
-import { EMPTY_DOC } from '../../core/rich';
+import { AdminHeader } from '../../shared/admin-header';
 import { RichEditor } from '../../shared/rich-editor';
 
 @Component({
   selector: 'app-pages-admin',
-  imports: [ReactiveFormsModule, RichEditor],
+  imports: [
+    ReactiveFormsModule,
+    AdminHeader,
+    RichEditor,
+    UiAlert,
+    UiBadge,
+    UiButton,
+    UiCard,
+    UiCardHeader,
+    UiSwitch,
+    UiTextField,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="pile entete">
-      <p class="libelle">Administration</p>
-      <h1>Présentation du clan</h1>
-      <p class="secondaire">
-        Sections de la page « Le clan » : intertitres, mises en forme, listes, liens et images.
-      </p>
-    </header>
+    <app-admin-header
+      eyebrow="Administration"
+      heading="Présentation du clan"
+      description="Sections de la page « Le clan » : intertitres, mises en forme, listes, liens et images."
+    />
 
     <div class="disposition">
-      <section class="pile" aria-label="Sections">
+      <section class="liste" aria-labelledby="liste-titre">
+        <h2 id="liste-titre" class="titre-section">Sections</h2>
         @for (page of pages(); track page.id) {
-          <article class="carte">
-            <h2>
-              {{ page.title }}
-              @if (!page.published) {
-                <span class="libelle">· masquée</span>
-              }
-            </h2>
-            <p class="code secondaire">#{{ page.slug }} · ordre {{ page.position }}</p>
-            <div class="ligne">
-              <button type="button" class="btn btn-secondaire btn-petit" (click)="edit(page)">
-                Modifier
-              </button>
-              <button type="button" class="btn btn-danger btn-petit" (click)="remove(page)">
-                Supprimer
-              </button>
+          <ui-card>
+            <div class="ligne-section">
+              <div class="texte">
+                <p class="nom">
+                  {{ page.title }}
+                  @if (!page.published) {
+                    <ui-badge tone="neutral" appearance="outline">Masquée</ui-badge>
+                  }
+                </p>
+                <p class="code secondaire">#{{ page.slug }} · ordre {{ page.position }}</p>
+              </div>
+              <div class="actions">
+                <button
+                  uiButton
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  [iconOnly]="true"
+                  icon="lucide:pencil"
+                  [attr.aria-label]="'Modifier la section ' + page.title"
+                  (click)="edit(page)"
+                ></button>
+                <button
+                  uiButton
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  [iconOnly]="true"
+                  icon="lucide:trash-2"
+                  [attr.aria-label]="'Supprimer la section ' + page.title"
+                  (click)="remove(page)"
+                ></button>
+              </div>
             </div>
-          </article>
+          </ui-card>
         } @empty {
           <p class="secondaire">Aucune section.</p>
         }
       </section>
 
-      <form class="carte formulaire" [formGroup]="form" (ngSubmit)="save()">
-        <h2>{{ editing() ? 'Modifier la section' : 'Nouvelle section' }}</h2>
-        <div class="champ">
-          <label for="p-title">Titre</label
-          ><input id="p-title" type="text" formControlName="title" maxlength="120" required />
+      <ui-card class="edition">
+        <div uiCardHeader>
+          <h2 class="titre-formulaire">
+            {{ editing() ? 'Modifier la section' : 'Nouvelle section' }}
+          </h2>
         </div>
-        <div class="champ">
-          <label for="p-slug">Identifiant</label>
-          <input
-            id="p-slug"
-            type="text"
-            formControlName="slug"
-            maxlength="60"
-            required
-            aria-describedby="p-slug-aide"
+        <form class="formulaire" [formGroup]="form" (ngSubmit)="save()">
+          <ui-text-field
+            label="Titre"
+            formControlName="title"
+            [maxLength]="120"
+            [required]="true"
           />
-          <p class="aide" id="p-slug-aide">
-            Minuscules, chiffres et tirets (ex. : nos-valeurs). Sert d’ancre dans la page.
-          </p>
-        </div>
-        <div class="champ">
-          <span class="etiquette">Texte</span>
+          <ui-text-field
+            label="Identifiant"
+            formControlName="slug"
+            [maxLength]="60"
+            [required]="true"
+            hint="Minuscules, chiffres et tirets (ex. : nos-valeurs). Sert d’ancre dans la page."
+            [errorMessages]="{
+              pattern: 'Minuscules, chiffres et tirets uniquement (ex. : nos-valeurs).',
+            }"
+          />
           <app-rich-editor
             formControlName="content"
             label="Texte de la section"
             placeholder="Présente le clan…"
           />
-        </div>
-        <div class="champ">
-          <label for="p-pos">Ordre d’affichage</label
-          ><input id="p-pos" type="number" formControlName="position" min="0" max="1000" />
-        </div>
-        <label class="case"
-          ><input type="checkbox" formControlName="published" /> Visible sur le site</label
-        >
-        @if (error()) {
-          <p class="erreur" role="alert">{{ error() }}</p>
-        }
-        <div class="ligne">
-          <button type="submit" class="btn btn-principal" [disabled]="form.invalid">
-            Enregistrer
-          </button>
-          @if (editing()) {
-            <button type="button" class="btn btn-secondaire" (click)="reset()">Annuler</button>
+          <ui-text-field
+            label="Ordre d’affichage"
+            type="number"
+            formControlName="position"
+            hint="Les plus petits nombres d’abord."
+          />
+          <ui-switch formControlName="published">Visible sur le site</ui-switch>
+          @if (error()) {
+            <ui-alert tone="danger" [autoHide]="false">{{ error() }}</ui-alert>
           }
-        </div>
-      </form>
+          <div class="boutons">
+            <button uiButton type="submit" icon="lucide:save" [disabled]="form.invalid">
+              Enregistrer
+            </button>
+            @if (editing()) {
+              <button uiButton type="button" variant="secondary" (click)="reset()">Annuler</button>
+            }
+          </div>
+        </form>
+      </ui-card>
     </div>
   `,
   styles: `
-    .entete {
-      margin-bottom: var(--imp-e-6);
-    }
     .disposition {
       display: grid;
       gap: var(--imp-e-5);
@@ -104,15 +139,55 @@ import { RichEditor } from '../../shared/rich-editor';
     }
     @media (min-width: 1100px) {
       .disposition {
-        grid-template-columns: 320px 1fr;
+        grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
       }
     }
-    .formulaire {
-      gap: var(--imp-e-4);
+    .liste {
+      display: grid;
+      gap: var(--imp-e-3);
+      min-width: 0;
     }
-    .etiquette {
+    .edition {
+      min-width: 0;
+    }
+    .ligne-section {
+      display: flex;
+      align-items: center;
+      gap: var(--imp-e-3);
+      min-width: 0;
+    }
+    .texte {
+      flex: 1;
+      min-width: 0;
+    }
+    .nom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--imp-e-2);
       font-weight: 600;
-      font-size: var(--imp-taille-s);
+    }
+    .code {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .actions {
+      display: flex;
+      flex: none;
+    }
+    .titre-formulaire {
+      font-size: 1.25rem;
+    }
+    .formulaire {
+      display: grid;
+      gap: var(--imp-e-4);
+      min-width: 0;
+    }
+    .boutons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--imp-e-2);
     }
   `,
 })
@@ -125,7 +200,7 @@ export class PagesAdmin {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     slug: ['', [Validators.required, Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)]],
     title: ['', Validators.required],
-    content: [EMPTY_DOC],
+    content: [''],
     position: [0],
     published: [true],
   });
@@ -149,11 +224,13 @@ export class PagesAdmin {
   protected reset(): void {
     this.editing.set(null);
     this.error.set(null);
-    this.form.reset({ slug: '', title: '', content: EMPTY_DOC, position: 0, published: true });
+    this.form.reset({ slug: '', title: '', content: '', position: 0, published: true });
   }
 
   protected save(): void {
-    const input = this.form.getRawValue();
+    const value = this.form.getRawValue();
+    // Le champ numérique de l'UiKit peut rendre une chaîne : l'API attend un entier.
+    const input = { ...value, position: Number(value.position) || 0 };
     const current = this.editing();
     (current ? this.api.updatePage(current.id, input) : this.api.createPage(input)).subscribe({
       next: () => {

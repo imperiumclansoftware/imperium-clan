@@ -1,82 +1,138 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { UiBadge, UiButton, UiCell, UiTable, UiTableColumn, UiTone } from 'ic-angular-uikit';
 import { AdminApi } from '../../core/api/admin-api';
 import { JoinRequest, JoinRequestStatus } from '../../core/api/models';
+import { AdminHeader } from '../../shared/admin-header';
 import { BranchPills } from '../../shared/branch-pills';
+
+const STATUS_LABELS: Record<JoinRequestStatus, string> = {
+  new: 'À traiter',
+  accepted: 'Acceptée',
+  rejected: 'Refusée',
+};
+
+const STATUS_TONES: Record<JoinRequestStatus, UiTone> = {
+  new: 'warning',
+  accepted: 'success',
+  rejected: 'neutral',
+};
 
 @Component({
   selector: 'app-join-requests-admin',
-  imports: [DatePipe, BranchPills],
+  imports: [DatePipe, AdminHeader, UiTable, UiCell, UiBadge, UiButton, BranchPills],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="pile entete">
-      <p class="libelle">Administration</p>
-      <h1>Candidatures</h1>
-      <p class="secondaire">
-        Données personnelles : à ne pas partager hors du clan. Supprimées automatiquement après 6
-        mois.
-      </p>
-    </header>
+    <app-admin-header
+      heading="Candidatures"
+      description="Données personnelles : à ne pas partager hors du clan. Supprimées automatiquement après 6 mois."
+    />
 
-    <div class="pile">
-      @for (r of requests(); track r.id) {
-        <article class="carte">
-          <div class="ligne entre">
-            <h2>{{ r.pseudo }}</h2>
-            <span class="pastille" [style.--pastille]="color(r.status)">{{ label(r.status) }}</span>
-          </div>
-          <p class="secondaire">
-            <time [attr.datetime]="r.createdAt">{{ r.createdAt | date: 'd MMM y, HH:mm' }}</time> ·
-            <a [href]="'mailto:' + r.email">{{ r.email }}</a>
-            @if (r.discord) {
-              · Discord : <span class="code">{{ r.discord }}</span>
-            }
-          </p>
-          <app-branch-pills [branches]="r.branches" format="moyen" />
-          <p class="message">{{ r.message }}</p>
-          <div class="ligne">
-            @if (r.status !== 'accepted') {
-              <button
-                type="button"
-                class="btn btn-secondaire btn-petit"
-                (click)="decide(r, 'accepted')"
-              >
-                Accepter
-              </button>
-            }
-            @if (r.status !== 'rejected') {
-              <button
-                type="button"
-                class="btn btn-secondaire btn-petit"
-                (click)="decide(r, 'rejected')"
-              >
-                Refuser
-              </button>
-            }
-            @if (r.status !== 'new') {
-              <button type="button" class="btn btn-secondaire btn-petit" (click)="decide(r, 'new')">
-                Remettre à traiter
-              </button>
-            }
-            <button type="button" class="btn btn-danger btn-petit" (click)="remove(r)">
-              Supprimer
+    <ui-table
+      [data]="requests()"
+      [columns]="columns"
+      [searchable]="true"
+      searchPlaceholder="Rechercher une candidature…"
+      [filterable]="true"
+      [paginated]="true"
+      [pageSize]="25"
+      [trackBy]="trackById"
+      regionLabel="Candidatures"
+      emptyText="Aucune candidature."
+      [sort]="{ key: 'createdAt', direction: 'desc' }"
+    >
+      <ng-template uiCell="pseudo" let-item>
+        <span class="pseudo">{{ item.pseudo }}</span>
+        <a class="contact" [href]="'mailto:' + item.email">{{ item.email }}</a>
+        @if (item.discord) {
+          <span class="secondaire contact"
+            >Discord : <span class="code">{{ item.discord }}</span></span
+          >
+        }
+      </ng-template>
+      <ng-template uiCell="status" let-item>
+        <ui-badge [tone]="tone(item.status)" [dot]="true">{{ label(item.status) }}</ui-badge>
+      </ng-template>
+      <ng-template uiCell="createdAt" let-item>
+        <time [attr.datetime]="item.createdAt">{{ item.createdAt | date: 'd MMM y, HH:mm' }}</time>
+      </ng-template>
+      <ng-template uiCell="branches" let-item>
+        <app-branch-pills [branches]="item.branches" format="moyen" />
+      </ng-template>
+      <ng-template uiCell="message" let-item>
+        <p class="message">{{ item.message }}</p>
+      </ng-template>
+      <ng-template uiCell="actions" let-item>
+        <div class="actions">
+          @if (item.status !== 'accepted') {
+            <button
+              uiButton
+              type="button"
+              variant="success"
+              size="sm"
+              icon="lucide:circle-check"
+              (click)="decide(item, 'accepted')"
+            >
+              Accepter
             </button>
-          </div>
-        </article>
-      } @empty {
-        <p class="secondaire">Aucune candidature.</p>
-      }
-    </div>
+          }
+          @if (item.status !== 'rejected') {
+            <button
+              uiButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon="lucide:ban"
+              (click)="decide(item, 'rejected')"
+            >
+              Refuser
+            </button>
+          }
+          @if (item.status !== 'new') {
+            <button
+              uiButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon="lucide:rotate-ccw"
+              (click)="decide(item, 'new')"
+            >
+              Remettre à traiter
+            </button>
+          }
+          <button
+            uiButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            [iconOnly]="true"
+            icon="lucide:trash-2"
+            [attr.aria-label]="'Supprimer la candidature de ' + item.pseudo"
+            (click)="remove(item)"
+          ></button>
+        </div>
+      </ng-template>
+    </ui-table>
   `,
   styles: `
-    .entete {
-      margin-bottom: var(--imp-e-6);
+    .pseudo {
+      display: block;
+      font-weight: 600;
     }
-    .entre {
-      justify-content: space-between;
+    .contact {
+      display: block;
+      font-size: var(--imp-taille-s);
+      overflow-wrap: anywhere;
     }
     .message {
       white-space: pre-line;
+      min-width: 16rem;
+      max-width: 48ch;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--imp-e-2);
     }
   `,
 })
@@ -84,18 +140,43 @@ export class JoinRequestsAdmin {
   private readonly api = inject(AdminApi);
   protected readonly requests = signal<JoinRequest[]>([]);
 
+  protected readonly columns: UiTableColumn<JoinRequest>[] = [
+    {
+      key: 'pseudo',
+      header: 'Candidat',
+      sortable: true,
+      value: (r) => [r.pseudo, r.email, r.discord ?? ''].join(' ').trim(),
+      filter: { type: 'text' },
+    },
+    {
+      key: 'status',
+      header: 'Statut',
+      sortable: true,
+      value: (r) => this.label(r.status),
+      filter: { type: 'select' },
+    },
+    { key: 'createdAt', header: 'Reçue le', sortable: true },
+    {
+      key: 'branches',
+      header: 'Branches',
+      value: (r) => r.branches.join(' '),
+      filter: { type: 'text' },
+    },
+    { key: 'message', header: 'Message' },
+    { key: 'actions', header: 'Actions', searchable: false, exportable: false, hideable: false },
+  ];
+  protected readonly trackById = (r: JoinRequest): string => r.id;
+
   constructor() {
     this.load();
   }
 
   protected label(status: JoinRequestStatus): string {
-    return { new: 'À traiter', accepted: 'Acceptée', rejected: 'Refusée' }[status];
+    return STATUS_LABELS[status];
   }
 
-  protected color(status: JoinRequestStatus): string {
-    return { new: 'var(--imp-icf)', accepted: 'var(--imp-ics)', rejected: 'var(--imp-trait-fort)' }[
-      status
-    ];
+  protected tone(status: JoinRequestStatus): UiTone {
+    return STATUS_TONES[status];
   }
 
   protected decide(r: JoinRequest, status: JoinRequestStatus): void {

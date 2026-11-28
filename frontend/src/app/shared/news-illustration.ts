@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { UiImage } from 'ic-angular-uikit';
 import { backgroundUrl } from '../core/backgrounds';
 import { BRANCH_CODES, BranchCode } from '../core/branches';
 import { Sceau } from './sceau';
@@ -9,14 +10,26 @@ import { Sceau } from './sceau';
  */
 @Component({
   selector: 'app-news-illustration',
-  imports: [Sceau],
+  imports: [UiImage, Sceau],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (src(); as url) {
-      <img class="image" [src]="url" alt="" [attr.loading]="lazy() ? 'lazy' : null" />
+      <ui-image
+        class="image"
+        [src]="url"
+        alt=""
+        ratio="16/9"
+        [loading]="lazy() ? 'lazy' : 'eager'"
+      />
     } @else {
       <div class="remplacement" aria-hidden="true">
-        <img class="image" [src]="fallback()" alt="" [attr.loading]="lazy() ? 'lazy' : null" />
+        <ui-image
+          class="image"
+          [src]="fallback()"
+          alt=""
+          ratio="16/9"
+          [loading]="lazy() ? 'lazy' : 'eager'"
+        />
         <app-sceau class="sceau" [branches]="sceauBranches()" [size]="160" [decorative]="true" />
       </div>
     }
@@ -32,9 +45,7 @@ import { Sceau } from './sceau';
     .image {
       position: absolute;
       inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+      --ui-image-radius: 0;
     }
     .remplacement {
       position: absolute;
@@ -46,7 +57,7 @@ import { Sceau } from './sceau';
       content: '';
       position: absolute;
       inset: 0;
-      background: rgb(14 14 16 / 0.35);
+      background: rgb(12 14 20 / 0.35);
     }
     .sceau {
       position: relative;

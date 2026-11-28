@@ -19,8 +19,12 @@ final class SiteRichTextTest extends ApiTestCase
         $this->client->loginUser($this->user('ROLE_EDITOR', 'editeur@example.test'));
         $this->upload($this->png());
         self::assertResponseStatusCodeSame(201);
-        $url = self::str($this->json(), 'url');
+        $entry = $this->json();
+        $url = self::str($entry, 'url');
         self::assertMatchesRegularExpression('#^api/media/content/[0-9a-f-]{36}\.png$#', $url);
+        // Élément UiFileEntry pour la bibliothèque de l'éditeur : identifiant = nom stocké, jamais un chemin
+        self::assertSame(['file', 'image/png', 40, 30], [$entry['kind'], $entry['mimeType'], $entry['width'], $entry['height']]);
+        self::assertSame(basename($url), $entry['id']);
 
         // Lisible sans compte (un visiteur lit la page), mis en cache longtemps (nom unique)
         $this->client->getCookieJar()->clear();
@@ -28,6 +32,31 @@ final class SiteRichTextTest extends ApiTestCase
         $this->client->request('GET', '/'.$url);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('immutable', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+    }
+
+    public function testEditorLibraryListsUploadedImagesNewestFirst(): void
+    {
+        $this->client->loginUser($this->user('ROLE_EDITOR', 'editeur@example.test'));
+        $this->upload($this->png());
+        $first = self::str($this->json(), 'id');
+        $uploads = self::getContainer()->getParameter('app.uploads_dir');
+        self::assertIsString($uploads);
+        touch($uploads.'/content/'.$first, time() - 60);
+        $this->upload($this->png());
+        $second = self::str($this->json(), 'id');
+        // Plus récente que toutes les autres images du dossier (envois du même instant par les autres tests)
+        touch($uploads.'/content/'.$second, time() + 60);
+
+        $this->client->request('GET', '/api/admin/content-images');
+        $listing = $this->json();
+        $ids = array_column((array) $listing['items'], 'id');
+        self::assertSame($second, $ids[0] ?? null, 'la plus récente d’abord');
+        self::assertContains($first, $ids);
+        self::assertSame([['id' => null, 'name' => 'Images des textes']], $listing['path']);
+
+        $this->client->loginUser($this->user('ROLE_MEMBER', 'membre@example.test'));
+        $this->client->request('GET', '/api/admin/content-images');
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testContentImageUploadIsForEditorsAndImagesOnly(): void
@@ -49,47 +78,44 @@ final class SiteRichTextTest extends ApiTestCase
         $this->upload($this->png());
         $image = self::str($this->json(), 'url');
 
-        $this->send('POST', '/api/admin/pages', ['slug' => 'histoire', 'title' => 'Histoire', 'content' => ['type' => 'doc', 'content' => [
-            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Conclave', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://www.imperiumclan.fr']]]]]],
-            ['type' => 'image', 'attrs' => ['src' => $image, 'alt' => 'Le clan']],
-            ['type' => 'image', 'attrs' => ['src' => 'https://evil.example/x.png']],
-            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'piège', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'javascript:alert(1)']]]]]],
-        ]]]);
+        $this->send('POST', '/api/admin/pages', ['slug' => 'histoire', 'title' => 'Histoire', 'content' => '<p><a href="https://www.imperiumclan.fr">Conclave</a></p>'
+            .'<figure><img src="'.$image.'" alt="Le clan"><figcaption>La LAN</figcaption></figure>'
+            .'<figure><img src="https://evil.example/x.png"></figure>'
+            .'<p><a href="javascript:alert(1)">piège</a></p>']);
         self::assertResponseStatusCodeSame(201);
 
         $this->client->request('GET', '/api/public/pages');
-        $content = self::at($this->json(), 'items', 0, 'content');
-        self::assertSame('doc', self::at($content, 'type'));
-        self::assertSame([['type' => 'link', 'attrs' => ['href' => 'https://www.imperiumclan.fr']]], self::at($content, 'content', 0, 'content', 0, 'marks'));
-        self::assertSame(['type' => 'image', 'attrs' => ['src' => $image, 'alt' => 'Le clan']], self::at($content, 'content', 1));
-        self::assertCount(3, (array) self::at($content, 'content'), 'image extérieure retirée');
-        self::assertNull(self::at($content, 'content', 2, 'content', 0, 'marks'), 'lien javascript: retiré');
+        self::assertSame(
+            '<p><a href="https://www.imperiumclan.fr" rel="noopener noreferrer nofollow ugc">Conclave</a></p>'
+            .'<figure><img src="'.$image.'" alt="Le clan" /><figcaption>La LAN</figcaption></figure>'
+            .'<p><a rel="noopener noreferrer nofollow ugc">piège</a></p>',
+            self::at($this->json(), 'items', 0, 'content'),
+        );
     }
 
-    public function testLegacyPlainTextIsReadAsParagraphs(): void
+    public function testLegacyContentIsReadAsHtml(): void
     {
-        $this->em->persist(new ClanPage('ancien', 'Ancien texte', "Premier paragraphe.\n\nSecond paragraphe.", 0, true));
+        $this->em->persist(new ClanPage('ancien', 'Ancien texte', "Premier paragraphe.\n\nSecond <paragraphe>.", 0, true));
+        $this->em->persist(new ClanPage('tiptap', 'Ancien document', (string) json_encode(['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Une '], ['type' => 'text', 'text' => 'belle', 'marks' => [['type' => 'bold']]]]],
+        ]]), 1, true));
         $this->em->flush();
 
         $this->client->request('GET', '/api/public/pages');
 
-        $content = self::at($this->json(), 'items', 0, 'content');
-        self::assertSame('paragraph', self::at($content, 'content', 0, 'type'));
-        self::assertSame('paragraph', self::at($content, 'content', 1, 'type'));
-        self::assertSame('Second paragraphe.', self::at($content, 'content', 1, 'content', 0, 'text'));
+        self::assertSame('<p>Premier paragraphe.</p><p>Second &lt;paragraphe&gt;.</p>', self::at($this->json(), 'items', 0, 'content'));
+        self::assertSame('<p>Une <strong>belle</strong></p>', self::at($this->json(), 'items', 1, 'content'));
     }
 
     public function testGalleryEventDescriptionIsRichText(): void
     {
         $this->client->loginUser($this->user('ROLE_EDITOR', 'editeur@example.test'));
-        $this->send('POST', '/api/admin/gallery/events', ['title' => 'LAN', 'date' => '2026-11-07', 'published' => true, 'description' => ['type' => 'doc', 'content' => [
-            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Une '], ['type' => 'text', 'text' => 'belle', 'marks' => [['type' => 'bold']]], ['type' => 'text', 'text' => ' soirée']]],
-        ]]]);
+        $this->send('POST', '/api/admin/gallery/events', ['title' => 'LAN', 'date' => '2026-11-07', 'published' => true, 'description' => '<p>Une <strong>belle</strong> soirée<script>x</script></p>']);
         self::assertResponseStatusCodeSame(201);
         $slug = self::str($this->json(), 'slug');
 
         $this->client->request('GET', '/api/public/gallery/events/'.$slug);
-        self::assertSame([['type' => 'bold']], self::at($this->json(), 'description', 'content', 0, 'content', 1, 'marks'));
+        self::assertSame('<p>Une <strong>belle</strong> soirée</p>', self::at($this->json(), 'description'));
     }
 
     /** Valeur à un chemin dans une réponse JSON décodée (null si absente). */

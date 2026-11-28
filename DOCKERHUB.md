@@ -7,8 +7,10 @@ serveur web (FrankenPHP : Caddy + PHP 8.4). Interface en français.
   de couleur animé, outils du clan (Conclave, Avenger…), actualités, galerie par événements, formulaire « Rejoindre ».
 - **Espace membre** : ressources graphiques à télécharger, générateur de bannières Facebook / X avec le pseudo et
   le sceau du membre.
-- **Administration** : actualités (éditeur WYSIWYG, image d'illustration), galerie (envoi multiple par glisser-déposer),
-  présentation, branches, outils, membres, candidatures, ressources.
+- **Administration** : actualités (éditeur de texte riche avec bibliothèque d'images, image d'illustration), galerie
+  (envoi multiple par glisser-déposer), présentation, branches, outils, liens du pied de page, membres, candidatures,
+  ressources, comptes.
+- **Interface** : IC Angular UiKit, thème sombre impérial (Cinzel, ornements dorés, couleurs des branches).
 
 Code source : https://github.com/imperiumclansoftware/imperium-clan
 
@@ -158,7 +160,8 @@ docker rm -f imperium-clan
 docker run …   # même commande qu'au départ, même volume
 ```
 
-Le schéma de la base est mis à jour automatiquement au démarrage.
+Le schéma de la base est mis à jour automatiquement au démarrage. Depuis la 0.3.0, les textes riches sont enregistrés
+en HTML filtré : les textes existants sont convertis automatiquement au premier démarrage (rien à faire).
 
 ## Commandes utiles
 

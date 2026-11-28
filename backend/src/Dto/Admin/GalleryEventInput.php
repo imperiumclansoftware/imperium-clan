@@ -10,7 +10,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class GalleryEventInput
 {
     /**
-     * @param array<mixed> $description
      * @param list<string> $branches
      */
     public function __construct(
@@ -20,8 +19,9 @@ final readonly class GalleryEventInput
         #[Assert\NotBlank]
         #[Assert\Date(message: 'Date invalide.')]
         public string $date,
-        /** Document de l'éditeur (JSON ProseMirror/Tiptap), nettoyé par App\News\RichText. */
-        public array $description = [],
+        /** HTML de l'éditeur ui-rich-text-editor, nettoyé par App\News\RichText (HtmlSanitizer). */
+        #[Assert\Length(max: 200000)]
+        public string $description = '',
         #[Assert\Unique]
         #[Assert\All([new Assert\Choice(choices: BranchList::VALUES)])]
         public array $branches = [],

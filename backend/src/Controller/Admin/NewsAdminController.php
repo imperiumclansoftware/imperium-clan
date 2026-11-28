@@ -116,19 +116,15 @@ final class NewsAdminController extends AdminController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
-    /** Texte riche nettoyé (liste blanche) et sérialisé, ou réponse 422 s'il est vide ou invalide. */
+    /** Texte riche nettoyé (liste blanche), ou réponse 422 s'il est vide ou invalide. */
     private function body(NewsInput $input): string|JsonResponse
     {
-        try {
-            $doc = RichText::normalize($input->content);
-        } catch (\InvalidArgumentException $e) {
-            return $this->problem($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-        if (RichText::isEmpty($doc)) {
+        $html = $this->richText($input->content);
+        if (\is_string($html) && RichText::isEmpty($html)) {
             return $this->problem('Écris le texte de l’actualité.', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        return RichText::encode($doc);
+        return $html;
     }
 
     private function uniqueSlug(string $title): string

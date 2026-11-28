@@ -19,14 +19,16 @@ Portail public du clan Imperium et son administration.
   s'efface en fondu au profit du fond de la branche. Le générateur de bannières propose aussi ces fonds
   (choix du fond, voile sombre pour la lisibilité). Pour en remplacer un : même nom, même ratio.
 - **Textes riches** (actualités, sections de la présentation du clan, présentation des branches, description
-  des événements de la galerie) : saisis dans un éditeur WYSIWYG (Tiptap 3, `shared/rich-editor.ts`) et stockés
-  en **JSON** (jamais en HTML). Le serveur reconstruit le document par liste blanche (`App\News\RichText` :
-  intertitres, gras, italique, souligné, barré, listes, citations, liens http(s)/mailto, **images envoyées sur
-  le site** avec texte alternatif) ; le site le rend avec des templates Angular (`shared/rich-text.ts`), sans
-  innerHTML. Les anciens textes simples sont lus comme des paragraphes (pas de migration). Compatible CSP Trusted
-  Types (`injectCSS` désactivé, politique `ProseMirrorClipboard` autorisée pour le collage ; les images collées
-  depuis un autre site sont ignorées). Restent en texte simple : l'accroche des branches, la description des
-  outils (la carte entière est un lien) et celle des ressources.
+  des événements de la galerie) : saisis dans l'éditeur `ui-rich-text-editor` d'IC Angular UiKit
+  (`shared/rich-editor.ts`), stockés en **HTML nettoyé deux fois** : par l'éditeur, puis par le serveur avant
+  enregistrement (`App\News\RichText`, HtmlSanitizer de Symfony `app.rich_text_sanitizer` : intertitres, gras,
+  italique, souligné, barré, listes, citations, code, liens http(s)/mailto avec `rel="noopener noreferrer nofollow
+  ugc"`, **images envoyées sur le site** uniquement, avec texte alternatif et légende). Le site les affiche avec
+  `ui-rich-text` (`shared/rich-text.ts`), qui reconstruit le contenu élément par élément, sans innerHTML.
+  Les images viennent de la bibliothèque des textes (`GET`/`POST /api/admin/content-images`, éditeurs).
+  Les anciens textes (document JSON de l'éditeur précédent, ou texte simple) sont convertis en HTML au démarrage
+  (`app:content:init`). Compatible CSP Trusted Types sans politique supplémentaire. Restent en texte simple :
+  l'accroche des branches, la description des outils (la carte entière est un lien) et celle des ressources.
 - **Actualités** : image d'illustration au format 16:9 ; sans image, illustration de remplacement : fond de la
   branche (ou fond clan) + sceau (`shared/news-illustration.ts`).
 - **Espace membre** (`/ressources`, connexion requise) : ressources téléchargeables (logos, visuels) et
@@ -39,9 +41,18 @@ Portail public du clan Imperium et son administration.
   (`app:setup:token`, ou variable `SETUP_TOKEN`). Seule l'empreinte SHA-256 du jeton est stockée ; création sous
   verrou, limitée à 5 essais / 15 min / IP, fermée dès qu'un compte existe. La page de connexion y renvoie
   automatiquement tant que le site n'est pas installé.
-- **Design** : charte [imperium_design](https://github.com/imperiumclansoftware/imperium_design) — jetons dans
-  `frontend/src/styles/_tokens.scss` (copie de `tokens/tokens.css`), sceau porté en composant Angular
-  (`shared/sceau.ts`), polices auto-hébergées dans `frontend/src/fonts` (SIL OFL), intégrées au build.
+- **Interface** : [IC Angular UiKit](https://www.npmjs.com/package/ic-angular-uikit) (`ic-angular-uikit`, version
+  figée) sur tout le site, thème **`imperium-dark`** (`data-ui-theme` sur `<html>`, réglé par `provideUiKit` dans
+  `app.config.ts`) : barre de navigation, menus, cartes, formulaires, tableaux, éditeur et affichage des textes
+  riches, cadres arabesques, badges de branche. Icônes Lucide déclarées dans `core/icons.ts` (n'importer que
+  celles utilisées). Couleurs des branches : celles du thème (ICG `#DC2626`, ICF `#A855F7`, ICC `#F59E0B`,
+  ICS `#10B981`) ; `frontend/src/styles/_tokens.scss` garde les anciens noms `--imp-*` comme alias des jetons
+  `--ui-*`. Polices auto-hébergées via `@fontsource` (Cinzel, Inter, UnifrakturCook, JetBrains Mono ; SIL OFL),
+  intégrées au build. Sceau porté en composant Angular (`shared/sceau.ts`), charte
+  [imperium_design](https://github.com/imperiumclansoftware/imperium_design).
+- **Pied de page** : liens paramétrables dans Administration → Pied de page (libellé, adresse https ou page du site,
+  icône, ordre, visibilité). Conclave et Avenger sont créés au premier démarrage ; le lien « Administration »
+  est toujours affiché.
 - **Socle** : [secure-skeleton](https://github.com/imperiumclansoftware/secure-skeleton) (Symfony 8.1 / PHP 8.4,
   Angular 22) et les guidelines sécurité de l'équipe.
 
@@ -89,7 +100,8 @@ Si Docker tourne sur un autre hôte, surcharge `DATABASE_URL` dans `backend/.env
 | `GET /api/setup`, `POST /api/setup` | public ; création du premier administrateur, uniquement sans compte existant et avec le jeton d'installation |
 | `GET /api/member/resources`, `…/{id}/file` | `ROLE_MEMBER` ; SVG, PDF, ZIP toujours en pièce jointe + CSP `sandbox` |
 | `/api/admin/news`, `/api/admin/gallery` | `ROLE_EDITOR` |
-| `POST /api/admin/content-images` | `ROLE_EDITOR` ; image insérée dans un texte riche → `{url, width, height}` (servie publiquement par `/api/media/content/…`) |
+| `GET`, `POST /api/admin/content-images` | `ROLE_EDITOR` ; bibliothèque des images des textes riches (`UiFileListing`) et envoi (→ `UiFileEntry` ; servie publiquement par `/api/media/content/…`) |
+| `GET /api/public/footer-links`, `/api/admin/footer-links` | public (liens visibles) ; `ROLE_ADMIN` pour la gestion |
 | `/api/admin/{tools,pages,members,join-requests,resources}` | `ROLE_ADMIN` |
 | `PUT /api/admin/members/{id}/rank` | `ROLE_ADMIN` ; `{rank: empereur\|officier\|parrain\|membre}`, 409 si un autre membre est déjà Empereur |
 
@@ -155,8 +167,11 @@ purge quotidienne). Hors Docker :
 - Pas de Voter par ressource : aucun contenu n'a de propriétaire, l'accès est uniquement fonction du rôle
   (`access_control` + `#[IsGranted]`). Un Voter sera ajouté si un contenu devient « propriétaire »
   (ex. : un éditeur limité à ses propres actualités).
-- Textes riches en JSON filtré par liste blanche et rendus par des templates Angular : aucun HTML n'est
-  interprété.
+- Textes riches stockés en **HTML** (et non plus en JSON) : la guideline recommande d'éviter le HTML utilisateur.
+  Compensation : liste blanche stricte appliquée par le serveur avant tout enregistrement (HtmlSanitizer de
+  Symfony, puis filtre des images limitées à `api/media/content/…`), et affichage par `ui-rich-text`, qui nettoie
+  à nouveau et reconstruit les éléments un par un (aucun innerHTML, CSP Trusted Types inchangée). Les liens
+  externes reçoivent `rel="noopener noreferrer nofollow ugc"`.
 - Images des textes riches (`/api/media/content/…`) servies **sans contrôle de publication** : leur nom (UUID v4)
   n'est pas devinable, et l'aperçu d'un brouillon doit fonctionner. Une image envoyée pour un texte jamais
   publié reste donc lisible par qui en connaît l'adresse.

@@ -1,91 +1,136 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  UiAlert,
+  UiBadge,
+  UiButton,
+  UiCard,
+  UiCardHeader,
+  UiSwitch,
+  UiTextarea,
+  UiTextField,
+} from 'ic-angular-uikit';
 import { AdminApi } from '../../core/api/admin-api';
 import { apiErrorMessage } from '../../core/api/errors';
 import { AdminTool } from '../../core/api/models';
 import { BranchCode } from '../../core/branches';
+import { AdminHeader } from '../../shared/admin-header';
 import { BranchPicker } from '../../shared/branch-picker';
 import { BranchPills } from '../../shared/branch-pills';
 
 @Component({
   selector: 'app-tools-admin',
-  imports: [ReactiveFormsModule, BranchPicker, BranchPills],
+  imports: [
+    ReactiveFormsModule,
+    AdminHeader,
+    BranchPicker,
+    BranchPills,
+    UiCard,
+    UiCardHeader,
+    UiButton,
+    UiTextField,
+    UiTextarea,
+    UiSwitch,
+    UiAlert,
+    UiBadge,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="pile entete">
-      <p class="libelle">Administration</p>
-      <h1>Outils du clan</h1>
-    </header>
+    <app-admin-header
+      eyebrow="Administration"
+      heading="Outils du clan"
+      description="Applications et sites utiles aux membres, affichés par branche dans l’ordre choisi."
+    />
 
     <div class="disposition">
-      <section class="pile" aria-labelledby="liste-titre">
-        <h2 id="liste-titre">Outils</h2>
+      <section class="liste" aria-labelledby="liste-titre">
+        <h2 id="liste-titre" class="titre-section">Outils</h2>
         @for (tool of tools(); track tool.id) {
-          <article class="carte">
-            <div class="ligne entre">
-              <h3>
-                {{ tool.name }}
-                @if (!tool.published) {
-                  <span class="libelle">· masqué</span>
-                }
-              </h3>
-              <app-branch-pills [branches]="tool.branches" />
+          <ui-card>
+            <div class="ligne-outil">
+              <div class="texte">
+                <h3 class="nom">
+                  {{ tool.name }}
+                  @if (!tool.published) {
+                    <ui-badge appearance="outline" tone="neutral">Masqué</ui-badge>
+                  }
+                </h3>
+                <p class="code secondaire adresse">{{ tool.url }}</p>
+                <app-branch-pills [branches]="tool.branches" />
+              </div>
+              <span class="secondaire ordre" title="Ordre d’affichage">#{{ tool.position }}</span>
+              <div class="actions">
+                <button
+                  uiButton
+                  variant="ghost"
+                  size="sm"
+                  [iconOnly]="true"
+                  icon="lucide:pencil"
+                  [attr.aria-label]="'Modifier l’outil ' + tool.name"
+                  (click)="edit(tool)"
+                ></button>
+                <button
+                  uiButton
+                  variant="ghost"
+                  size="sm"
+                  [iconOnly]="true"
+                  icon="lucide:trash-2"
+                  [attr.aria-label]="'Supprimer l’outil ' + tool.name"
+                  (click)="remove(tool)"
+                ></button>
+              </div>
             </div>
-            <p class="code secondaire">{{ tool.url }}</p>
-            <div class="ligne">
-              <button type="button" class="btn btn-secondaire btn-petit" (click)="edit(tool)">
-                Modifier
-              </button>
-              <button type="button" class="btn btn-danger btn-petit" (click)="remove(tool)">
-                Supprimer
-              </button>
-            </div>
-          </article>
+          </ui-card>
         } @empty {
           <p class="secondaire">Aucun outil.</p>
         }
       </section>
 
-      <form class="carte formulaire" [formGroup]="form" (ngSubmit)="save()">
-        <h2>{{ editing() ? 'Modifier l’outil' : 'Nouvel outil' }}</h2>
-        <div class="champ">
-          <label for="t-name">Nom</label
-          ><input id="t-name" type="text" formControlName="name" maxlength="60" required />
+      <ui-card>
+        <div uiCardHeader>
+          <h2 class="titre-formulaire">{{ editing() ? 'Modifier l’outil' : 'Nouvel outil' }}</h2>
         </div>
-        <div class="champ">
-          <label for="t-url">Adresse (https)</label
-          ><input id="t-url" type="url" formControlName="url" required placeholder="https://" />
-        </div>
-        <div class="champ">
-          <label for="t-desc">Description</label
-          ><textarea id="t-desc" formControlName="description" maxlength="1000"></textarea>
-        </div>
-        <app-branch-picker formControlName="branches" legend="Branches concernées" />
-        <div class="champ">
-          <label for="t-pos">Ordre d’affichage</label
-          ><input id="t-pos" type="number" formControlName="position" min="0" max="1000" />
-        </div>
-        <label class="case"
-          ><input type="checkbox" formControlName="published" /> Visible sur le site</label
-        >
-        @if (error()) {
-          <p class="erreur" role="alert">{{ error() }}</p>
-        }
-        <div class="ligne">
-          <button type="submit" class="btn btn-principal" [disabled]="form.invalid">
-            Enregistrer
-          </button>
-          @if (editing()) {
-            <button type="button" class="btn btn-secondaire" (click)="reset()">Annuler</button>
+        <form class="formulaire" [formGroup]="form" (ngSubmit)="save()">
+          <ui-text-field label="Nom" formControlName="name" [maxLength]="60" [required]="true" />
+          <ui-text-field
+            label="Adresse (https)"
+            type="url"
+            formControlName="url"
+            [required]="true"
+            placeholder="https://"
+            [errorMessages]="{ pattern: 'L’adresse doit commencer par https://.' }"
+          />
+          <ui-textarea label="Description" formControlName="description" [maxLength]="1000" />
+          <app-branch-picker formControlName="branches" legend="Branches concernées" />
+          <ui-text-field
+            label="Ordre d’affichage"
+            type="number"
+            formControlName="position"
+            hint="Les plus petits nombres d’abord."
+          />
+          <ui-switch formControlName="published">Visible sur le site</ui-switch>
+          @if (error()) {
+            <ui-alert tone="danger" [autoHide]="false">{{ error() }}</ui-alert>
           }
-        </div>
-      </form>
+          <div class="boutons">
+            <button
+              uiButton
+              type="submit"
+              icon="lucide:save"
+              [loading]="pending()"
+              [disabled]="form.invalid"
+            >
+              Enregistrer
+            </button>
+            @if (editing()) {
+              <button uiButton type="button" variant="secondary" (click)="reset()">Annuler</button>
+            }
+          </div>
+        </form>
+      </ui-card>
     </div>
   `,
   styles: `
-    .entete {
-      margin-bottom: var(--imp-e-6);
-    }
     .disposition {
       display: grid;
       gap: var(--imp-e-5);
@@ -93,14 +138,57 @@ import { BranchPills } from '../../shared/branch-pills';
     }
     @media (min-width: 1100px) {
       .disposition {
-        grid-template-columns: 1fr 420px;
+        grid-template-columns: minmax(0, 1fr) 420px;
       }
     }
-    .entre {
-      justify-content: space-between;
+    .disposition > * {
+      min-width: 0;
+    }
+    .liste {
+      display: grid;
+      gap: var(--imp-e-3);
+    }
+    .ligne-outil {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--imp-e-3);
+      min-width: 0;
+    }
+    .texte {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      gap: var(--imp-e-2);
+    }
+    .nom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--imp-e-2);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .adresse {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .actions {
+      display: flex;
+      flex: none;
+    }
+    .titre-formulaire {
+      font-size: 1.25rem;
     }
     .formulaire {
+      display: grid;
       gap: var(--imp-e-4);
+      min-width: 0;
+    }
+    .boutons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--imp-e-2);
     }
   `,
 })
@@ -110,12 +198,13 @@ export class ToolsAdmin {
   protected readonly tools = signal<AdminTool[]>([]);
   protected readonly editing = signal<AdminTool | null>(null);
   protected readonly error = signal<string | null>(null);
+  protected readonly pending = signal(false);
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(60)]],
     url: ['', [Validators.required, Validators.pattern(/^https:\/\//)]],
-    description: [''],
+    description: ['', [Validators.maxLength(1000)]],
     branches: [[] as BranchCode[]],
-    position: [0],
+    position: [0, [Validators.min(0), Validators.max(1000)]],
     published: [true],
   });
 
@@ -143,15 +232,21 @@ export class ToolsAdmin {
   }
 
   protected save(): void {
-    const input = this.form.getRawValue();
+    const value = this.form.getRawValue();
+    const input = { ...value, position: Number(value.position) || 0 };
     const current = this.editing();
+    this.pending.set(true);
     const request = current ? this.api.updateTool(current.id, input) : this.api.createTool(input);
     request.subscribe({
       next: () => {
+        this.pending.set(false);
         this.reset();
         this.load();
       },
-      error: (e: unknown) => this.error.set(apiErrorMessage(e)),
+      error: (e: unknown) => {
+        this.pending.set(false);
+        this.error.set(apiErrorMessage(e));
+      },
     });
   }
 

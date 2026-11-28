@@ -141,6 +141,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/tools-admin').then((m) => m.ToolsAdmin),
       },
       {
+        path: 'pied-de-page',
+        canActivate: [adminGuard],
+        title: site('Pied de page — admin'),
+        loadComponent: () =>
+          import('./features/admin/footer-links-admin').then((m) => m.FooterLinksAdmin),
+      },
+      {
         path: 'membres',
         canActivate: [adminGuard],
         title: site('Membres — admin'),

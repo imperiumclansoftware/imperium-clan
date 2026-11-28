@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -6,7 +5,9 @@ import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { News } from '../../core/api/models';
 import { PublicApi } from '../../core/api/public-api';
-import { BranchPills } from '../../shared/branch-pills';
+import { UiAlert, UiButton, UiFeedPost, UiLoader } from 'ic-angular-uikit';
+import { uikitBranches } from '../../core/branches';
+import { PageHeader } from '../../shared/page-header';
 import { NewsIllustration } from '../../shared/news-illustration';
 import { RichText } from '../../shared/rich-text';
 
@@ -15,76 +16,81 @@ type State =
 
 @Component({
   selector: 'app-news-detail',
-  imports: [RouterLink, DatePipe, BranchPills, NewsIllustration, RichText],
+  imports: [
+    RouterLink,
+    UiButton,
+    UiLoader,
+    UiAlert,
+    UiFeedPost,
+    PageHeader,
+    NewsIllustration,
+    RichText,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="conteneur etroit">
-      <p class="retour"><a routerLink="/actualites">← Toutes les actualités</a></p>
+      <a
+        uiButton
+        variant="ghost"
+        size="sm"
+        icon="lucide:arrow-left"
+        routerLink="/actualites"
+        class="retour"
+        >Toutes les actualités</a
+      >
       @let a = article();
       @if (a.state === 'loading') {
-        <p class="secondaire" role="status">Chargement…</p>
+        <ui-loader label="Chargement de l’actualité…" [delay]="200" />
       } @else if (a.state === 'missing') {
-        <h1>Actualité introuvable</h1>
-        <p class="secondaire">Elle a peut-être été retirée.</p>
+        <app-page-header heading="Actualité introuvable" lead="Elle a peut-être été retirée." />
       } @else if (a.state === 'error') {
-        <p class="erreur" role="alert">Impossible de charger cette actualité pour le moment.</p>
+        <ui-alert tone="danger" [autoHide]="false">
+          Impossible de charger cette actualité pour le moment.
+        </ui-alert>
       } @else {
-        <article class="pile article">
-          <header class="pile">
-            <p class="libelle">
-              @if (a.value.publishedAt; as date) {
-                <time [attr.datetime]="date">{{ date | date: 'd MMMM y' }}</time> ·
-              }
-              {{ a.value.author }}
-            </p>
-            <h1>{{ a.value.title }}</h1>
-            <p class="chapo">{{ a.value.excerpt }}</p>
-            @if (a.value.branches.length) {
-              <app-branch-pills [branches]="a.value.branches" format="moyen" />
-            }
-          </header>
+        <ui-feed-post
+          class="article"
+          kind="announcement"
+          [author]="a.value.author"
+          [date]="a.value.publishedAt ?? undefined"
+          [heading]="a.value.title"
+          [headingLevel]="1"
+          [branches]="uikit(a.value.branches)"
+        >
           <app-news-illustration
-            class="couverture"
+            uiPostMedia
             [src]="a.value.coverUrl"
             [branches]="a.value.branches"
             [lazy]="false"
             [large]="true"
           />
-          <app-rich-text [doc]="a.value.content" />
-        </article>
+          <p class="chapo">{{ a.value.excerpt }}</p>
+          <app-rich-text [html]="a.value.content" />
+        </ui-feed-post>
       }
     </div>
   `,
   styles: `
     .etroit {
-      max-width: 820px;
+      max-width: 860px;
       padding-top: var(--imp-e-6);
+      display: grid;
+      gap: var(--imp-e-4);
     }
-    .retour a {
-      color: var(--imp-gris-sombre);
-      text-decoration: none;
-      display: inline-flex;
-      min-height: 44px;
-      align-items: center;
-    }
-    .retour a:hover {
-      color: var(--imp-ivoire);
-    }
-    .article {
-      gap: var(--imp-e-5);
+    .retour {
+      justify-self: start;
     }
     .chapo {
       font-size: var(--imp-taille-l);
       color: var(--imp-gris-sombre);
-    }
-    .couverture {
-      border-radius: var(--imp-rayon-l);
+      margin-bottom: var(--imp-e-4);
     }
   `,
 })
 export class NewsDetail {
   private readonly api = inject(PublicApi);
   readonly slug = input.required<string>();
+  protected readonly uikit = uikitBranches;
 
   private readonly state = toSignal(
     toObservable(this.slug).pipe(

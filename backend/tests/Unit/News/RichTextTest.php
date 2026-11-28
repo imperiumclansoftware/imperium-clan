@@ -5,94 +5,108 @@ declare(strict_types=1);
 namespace App\Tests\Unit\News;
 
 use App\News\RichText;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
-final class RichTextTest extends TestCase
+/** Nettoyage du HTML de l'éditeur (configuration réelle « app.rich_text_sanitizer ») et lecture des anciens contenus. */
+final class RichTextTest extends KernelTestCase
 {
+    private const string OWN_IMAGE = 'api/media/content/0b9a3c1e-5d7f-4a2b-9c8d-1e2f3a4b5c6d.webp';
+
+    private RichText $richText;
+
+    protected function setUp(): void
+    {
+        $service = self::getContainer()->get(RichText::class);
+        self::assertInstanceOf(RichText::class, $service);
+        $this->richText = $service;
+    }
+
     public function testKeepsAllowedFormatting(): void
     {
-        $doc = RichText::normalize(['type' => 'doc', 'content' => [
-            ['type' => 'heading', 'attrs' => ['level' => 3], 'content' => [['type' => 'text', 'text' => 'Titre']]],
-            ['type' => 'paragraph', 'content' => [
-                ['type' => 'text', 'text' => 'gras', 'marks' => [['type' => 'bold'], ['type' => 'italic']]],
-                ['type' => 'text', 'text' => 'lien', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://www.imperiumclan.fr', 'target' => '_self', 'onclick' => 'x']]]],
-            ]],
-            ['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'point']]]]]]],
-        ]]);
+        $html = '<h3>Titre</h3><p><strong><em>gras</em></strong> <a href="https://www.imperiumclan.fr" target="_self" onclick="x">lien</a></p><ul><li><p>point</p></li></ul><blockquote><p>cité</p></blockquote>';
 
-        self::assertSame(['level' => 3], self::at($doc, 'content', 0, 'attrs'));
-        self::assertSame([['type' => 'bold'], ['type' => 'italic']], self::at($doc, 'content', 1, 'content', 0, 'marks'));
-        self::assertSame([['type' => 'link', 'attrs' => ['href' => 'https://www.imperiumclan.fr']]], self::at($doc, 'content', 1, 'content', 1, 'marks'), 'attributs inconnus retirés');
-        self::assertSame('bulletList', self::at($doc, 'content', 2, 'type'));
+        self::assertSame(
+            '<h3>Titre</h3><p><strong><em>gras</em></strong> <a href="https://www.imperiumclan.fr" rel="noopener noreferrer nofollow ugc">lien</a></p><ul><li><p>point</p></li></ul><blockquote><p>cité</p></blockquote>',
+            $this->richText->clean($html),
+        );
     }
 
     public function testRemovesDangerousOrUnknownContent(): void
     {
-        $doc = RichText::normalize(['type' => 'doc', 'content' => [
-            ['type' => 'paragraph', 'content' => [
-                ['type' => 'text', 'text' => 'piège', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'javascript:alert(1)']]]],
-                ['type' => 'text', 'text' => 'données', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'data:text/html,<script>']]]],
-                ['type' => 'image', 'attrs' => ['src' => 'https://evil.example/x.png']],
-                ['type' => 'text', 'text' => 'code', 'marks' => [['type' => 'highlight', 'attrs' => ['style' => 'x']]]],
-            ]],
-            ['type' => 'iframe', 'attrs' => ['src' => 'https://evil.example']],
-            ['type' => 'heading', 'attrs' => ['level' => 1], 'content' => [['type' => 'text', 'text' => 'H1']]],
-        ]]);
+        $clean = $this->richText->clean(
+            '<p><a href="javascript:alert(1)">piège</a> <a href="data:text/html,x">données</a> <span style="color:red" onmouseover="x">texte</span></p>'
+            .'<script>alert(1)</script><iframe src="https://evil.example"></iframe><style>p{}</style><h1>H1</h1><p><img src="x" onerror="alert(1)"></p>'
+        );
 
-        self::assertSame([
-            ['type' => 'paragraph', 'content' => [
-                ['type' => 'text', 'text' => 'piège'],
-                ['type' => 'text', 'text' => 'données'],
-                ['type' => 'text', 'text' => 'code'],
-            ]],
-            ['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'H1']]],
-        ], $doc['content']);
-    }
-
-    public function testLegacyPlainTextIsConverted(): void
-    {
-        $doc = RichText::decode("Premier paragraphe\nsuite\n\nSecond");
-
-        self::assertCount(2, $doc['content']);
-        self::assertSame('hardBreak', self::at($doc, 'content', 0, 'content', 1, 'type'));
-    }
-
-    public function testRejectsHugeDocuments(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        RichText::normalize(['type' => 'doc', 'content' => array_fill(0, 7000, ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'x']]])]);
-    }
-
-    public function testEmptyDetection(): void
-    {
-        self::assertTrue(RichText::isEmpty(RichText::normalize(['type' => 'doc', 'content' => [['type' => 'paragraph']]])));
-        self::assertFalse(RichText::isEmpty(RichText::fromPlainText('texte')));
+        foreach (['javascript:', 'data:', 'onmouseover', 'style', '<script', '<iframe', '<span', 'onerror', '<h1'] as $forbidden) {
+            self::assertStringNotContainsStringIgnoringCase($forbidden, $clean);
+        }
+        self::assertStringContainsString('piège', $clean);
+        self::assertStringContainsString('texte', $clean);
+        self::assertStringNotContainsString('alert', $clean);
     }
 
     public function testKeepsOnlyImagesUploadedOnTheSite(): void
     {
-        $own = 'api/media/content/0b9a3c1e-5d7f-4a2b-9c8d-1e2f3a4b5c6d.webp';
-        $doc = RichText::normalize(['type' => 'doc', 'content' => [
-            ['type' => 'image', 'attrs' => ['src' => $own, 'alt' => "  Bannière\u{0007} du clan  ", 'title' => 'x', 'onerror' => 'alert(1)']],
-            ['type' => 'image', 'attrs' => ['src' => 'https://evil.example/pixel.png']],
-            ['type' => 'image', 'attrs' => ['src' => 'data:image/png;base64,AAAA']],
-            ['type' => 'image', 'attrs' => ['src' => 'api/media/content/../../config.php']],
-            ['type' => 'image', 'attrs' => ['src' => 'api/media/gallery/0b9a3c1e-5d7f-4a2b-9c8d-1e2f3a4b5c6d.webp']],
-        ]]);
+        $clean = $this->richText->clean(
+            '<figure><img src="'.self::OWN_IMAGE.'" alt="Bannière" title="x" onerror="alert(1)"><figcaption>Le clan</figcaption></figure>'
+            .'<figure><img src="https://evil.example/pixel.png"><figcaption>pistage</figcaption></figure>'
+            .'<p><img src="//evil.example/x.png"><img src="data:image/png;base64,AAAA"><img src="api/media/content/../../config.php">'
+            .'<img src="api/media/gallery/0b9a3c1e-5d7f-4a2b-9c8d-1e2f3a4b5c6d.webp"><img alt="sans adresse"></p>'
+        );
 
-        self::assertSame([['type' => 'image', 'attrs' => ['src' => $own, 'alt' => 'Bannière du clan']]], $doc['content']);
-        self::assertFalse(RichText::isEmpty($doc), 'une image seule n’est pas un texte vide');
+        self::assertSame(1, substr_count($clean, '<img'));
+        self::assertStringContainsString('<img src="'.self::OWN_IMAGE.'" alt="Bannière" />', $clean);
+        self::assertStringContainsString('<figcaption>Le clan</figcaption>', $clean);
+        self::assertStringNotContainsString('pistage', $clean, 'figure sans image retirée');
+        self::assertFalse(RichText::isEmpty($clean));
     }
 
-    /** @param array<mixed> $data */
-    private static function at(array $data, string|int ...$path): mixed
+    public function testRejectsHugeTexts(): void
     {
-        $value = $data;
-        foreach ($path as $key) {
-            self::assertIsArray($value);
-            $value = $value[$key] ?? null;
-        }
+        $this->expectException(\InvalidArgumentException::class);
+        $this->richText->clean(str_repeat('<p>'.str_repeat('x', 999).'</p>', 61));
+    }
 
-        return $value;
+    public function testEmptyDetectionAndTrailingParagraphs(): void
+    {
+        self::assertSame('', $this->richText->clean('<p></p><p><br></p>'));
+        self::assertSame('<p>texte</p>', $this->richText->clean('<p>texte</p><p></p><p><br /></p>'));
+        self::assertTrue(RichText::isEmpty('<p> </p><p><br></p>'));
+        self::assertFalse(RichText::isEmpty('<p>texte</p>'));
+        self::assertFalse(RichText::isEmpty('<figure><img src="'.self::OWN_IMAGE.'" alt=""></figure>'), 'une image seule n’est pas un texte vide');
+    }
+
+    public function testLegacyPlainTextIsConverted(): void
+    {
+        self::assertSame('<p>Premier &lt;b&gt;paragraphe<br>suite</p><p>Second</p>', RichText::toHtml("Premier <b>paragraphe\nsuite\n\nSecond"));
+    }
+
+    public function testLegacyTiptapDocumentIsConvertedSafely(): void
+    {
+        $doc = json_encode(['type' => 'doc', 'content' => [
+            ['type' => 'heading', 'attrs' => ['level' => 3], 'content' => [['type' => 'text', 'text' => 'Titre']]],
+            ['type' => 'paragraph', 'content' => [
+                ['type' => 'text', 'text' => 'gras', 'marks' => [['type' => 'bold']]],
+                ['type' => 'text', 'text' => ' <script>'],
+                ['type' => 'text', 'text' => 'lien', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://www.imperiumclan.fr']]]],
+                ['type' => 'text', 'text' => 'piège', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'javascript:alert(1)']]]],
+            ]],
+            ['type' => 'image', 'attrs' => ['src' => self::OWN_IMAGE, 'alt' => 'Clan "officiel"']],
+            ['type' => 'image', 'attrs' => ['src' => 'https://evil.example/x.png']],
+            ['type' => 'iframe', 'attrs' => ['src' => 'https://evil.example']],
+        ]], \JSON_THROW_ON_ERROR);
+
+        self::assertSame(
+            '<h3>Titre</h3><p><strong>gras</strong> &lt;script&gt;<a href="https://www.imperiumclan.fr" rel="noopener noreferrer nofollow ugc">lien</a>piège</p>'
+            .'<figure><img src="'.self::OWN_IMAGE.'" alt="Clan &quot;officiel&quot;"></figure>',
+            RichText::toHtml($doc),
+        );
+    }
+
+    public function testStoredHtmlIsReturnedAsIs(): void
+    {
+        self::assertSame('<p>déjà propre</p>', RichText::toHtml('<p>déjà propre</p>'));
+        self::assertSame('', RichText::toHtml('  '));
     }
 }

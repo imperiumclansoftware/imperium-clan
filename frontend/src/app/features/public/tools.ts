@@ -1,38 +1,33 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { PublicApi } from '../../core/api/public-api';
 import { BRANCHES } from '../../core/branches';
+import { PageHeader } from '../../shared/page-header';
+import { SectionTitle } from '../../shared/section-title';
 import { remote } from '../../shared/remote';
-import { Sceau } from '../../shared/sceau';
 import { Status } from '../../shared/status';
 import { ToolCard } from '../../shared/tool-card';
 
 @Component({
   selector: 'app-tools',
-  imports: [Sceau, Status, ToolCard],
+  imports: [PageHeader, SectionTitle, Status, ToolCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="conteneur">
-      <header class="page-entete">
-        <p class="libelle">Outils du clan</p>
-        <h1>Nos quartiers, branche par branche</h1>
-        <p class="secondaire">
-          Un outil peut servir plusieurs branches : il apparaît alors dans chacune.
-        </p>
-      </header>
+      <app-page-header
+        eyebrow="Outils du clan"
+        heading="Nos quartiers, branche par branche"
+        lead="Un outil peut servir plusieurs branches : il apparaît alors dans chacune."
+      />
 
       @let t = tools();
       <app-status [state]="t.state" [empty]="t.state === 'ok' && t.value.length === 0" />
       @for (group of groups(); track group.branch.code) {
         <section class="section" [attr.aria-labelledby]="'branche-' + group.branch.code">
-          <div class="ligne">
-            <app-sceau [branches]="[group.branch.code]" [size]="48" [decorative]="true" />
-            <div>
-              <p class="libelle">{{ group.branch.code }}</p>
-              <h2 class="gothique" [id]="'branche-' + group.branch.code">
-                {{ group.branch.name }}
-              </h2>
-            </div>
-          </div>
+          <app-section-title
+            [id]="'branche-' + group.branch.code"
+            [eyebrow]="'Branche ' + group.branch.code"
+            [heading]="group.branch.name"
+          />
           @if (group.tools.length) {
             <div class="grille-l">
               @for (tool of group.tools; track tool.id) {

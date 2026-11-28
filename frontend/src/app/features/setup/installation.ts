@@ -9,6 +9,7 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
+import { UiAlert, UiArabesqueFrame, UiButton, UiLoader, UiTextField } from 'ic-angular-uikit';
 import { apiErrorMessage } from '../../core/api/errors';
 import { SetupApi } from '../../core/api/setup-api';
 import { AuthService } from '../../core/auth.service';
@@ -27,114 +28,104 @@ export function samePassword(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-installation',
-  imports: [ReactiveFormsModule, RouterLink, Sceau],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    UiArabesqueFrame,
+    UiTextField,
+    UiAlert,
+    UiButton,
+    UiLoader,
+    Sceau,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="installation">
       <img class="fond" [src]="fondClan" alt="" aria-hidden="true" />
-      <div class="carte boite">
-        <app-sceau [size]="88" [decorative]="true" />
-        <div class="pile">
-          <p class="libelle">Installation</p>
-          <h1>Bienvenue dans l’Imperium</h1>
-        </div>
+      <ui-arabesque-frame variant="imperial" class="boite">
+        <div class="contenu">
+          <header class="tete">
+            <app-sceau [size]="88" [decorative]="true" />
+            <p class="libelle">Installation</p>
+            <h1>Bienvenue dans l’<span class="gothique">Imperium</span></h1>
+          </header>
 
-        @switch (required()) {
-          @case (undefined) {
-            <p class="secondaire" role="status">Vérification de l’installation…</p>
-          }
-          @case (false) {
-            <p>Ce site est déjà installé. Connecte-toi avec ton compte.</p>
-            <a routerLink="/connexion" class="btn btn-principal">Se connecter</a>
-          }
-          @default {
-            <p class="secondaire">
-              Crée le premier compte administrateur. Il pourra ensuite gérer le contenu du site et
-              créer les autres comptes.
-            </p>
-            <form [formGroup]="form" (ngSubmit)="submit()" class="pile">
-              <div class="champ">
-                <label for="s-token">Jeton d’installation</label>
-                <input
-                  id="s-token"
+          @switch (required()) {
+            @case (undefined) {
+              <ui-loader label="Vérification de l’installation…" />
+            }
+            @case (false) {
+              <p>Ce site est déjà installé. Connecte-toi avec ton compte.</p>
+              <a uiButton routerLink="/connexion" icon="lucide:log-in">Se connecter</a>
+            }
+            @default {
+              <p class="secondaire">
+                Crée le premier compte administrateur. Il pourra ensuite gérer le contenu du site et
+                désigner les autres administrateurs.
+              </p>
+              <form [formGroup]="form" (ngSubmit)="submit()" class="pile formulaire">
+                <ui-text-field
+                  label="Jeton d’installation"
                   type="password"
                   formControlName="token"
                   autocomplete="off"
-                  spellcheck="false"
-                  required
-                  aria-describedby="s-token-aide"
+                  prefixIcon="lucide:key-round"
+                  [required]="true"
+                  hint="Affiché dans les logs du conteneur au démarrage : docker logs <conteneur> (ou la valeur de SETUP_TOKEN)."
                 />
-                <p class="aide" id="s-token-aide">
-                  Affiché dans les logs du conteneur au démarrage :
-                  <code>docker logs &lt;conteneur&gt;</code> (ou la valeur de
-                  <code>SETUP_TOKEN</code>).
-                </p>
-              </div>
-              <div class="champ">
-                <label for="s-name">Nom affiché</label>
-                <input
-                  id="s-name"
-                  type="text"
+                <ui-text-field
+                  label="Nom affiché"
                   formControlName="displayName"
-                  maxlength="80"
+                  [maxLength]="80"
                   autocomplete="nickname"
-                  required
+                  [required]="true"
                 />
-              </div>
-              <div class="champ">
-                <label for="s-email">E-mail</label>
-                <input
-                  id="s-email"
+                <ui-text-field
+                  label="E-mail"
                   type="email"
                   formControlName="email"
-                  maxlength="180"
+                  [maxLength]="180"
                   autocomplete="username"
-                  required
+                  [required]="true"
                 />
-              </div>
-              <div class="champ">
-                <label for="s-password">Mot de passe</label>
-                <input
-                  id="s-password"
+                <ui-text-field
+                  label="Mot de passe"
                   type="password"
                   formControlName="password"
                   autocomplete="new-password"
-                  minlength="12"
-                  required
-                  aria-describedby="s-password-aide"
+                  [required]="true"
+                  hint="12 caractères minimum. Une phrase de passe est idéale."
+                  [errorMessages]="{ minlength: '12 caractères minimum.' }"
                 />
-                <p class="aide" id="s-password-aide">
-                  12 caractères minimum. Une phrase de passe est idéale.
-                </p>
-              </div>
-              <div class="champ">
-                <label for="s-confirm">Confirmation du mot de passe</label>
-                <input
-                  id="s-confirm"
+                <ui-text-field
+                  label="Confirmation du mot de passe"
                   type="password"
                   formControlName="confirm"
                   autocomplete="new-password"
-                  required
-                  [attr.aria-invalid]="form.hasError('mismatch')"
+                  [required]="true"
+                  [error]="
+                    form.hasError('mismatch') && form.controls.confirm.dirty
+                      ? 'Les deux mots de passe sont différents.'
+                      : null
+                  "
                 />
-                @if (form.hasError('mismatch') && form.controls.confirm.dirty) {
-                  <p class="erreur">Les deux mots de passe sont différents.</p>
+                @if (error()) {
+                  <ui-alert tone="danger" [autoHide]="false">{{ error() }}</ui-alert>
                 }
-              </div>
-              @if (error()) {
-                <p class="erreur" role="alert">{{ error() }}</p>
-              }
-              <button
-                type="submit"
-                class="btn btn-principal"
-                [disabled]="form.invalid || pending()"
-              >
-                Créer l’administrateur
-              </button>
-            </form>
+                <button
+                  uiButton
+                  type="submit"
+                  icon="lucide:shield-check"
+                  [loading]="pending()"
+                  [disabled]="form.invalid"
+                >
+                  Créer l’administrateur
+                </button>
+              </form>
+            }
           }
-        }
-      </div>
+        </div>
+      </ui-arabesque-frame>
     </main>
   `,
   styles: `
@@ -145,7 +136,7 @@ export function samePassword(group: AbstractControl): ValidationErrors | null {
       height: 100%;
       object-fit: cover;
       z-index: -1;
-      filter: brightness(0.6);
+      filter: brightness(0.5);
     }
     .installation {
       min-height: 100vh;
@@ -154,17 +145,23 @@ export function samePassword(group: AbstractControl): ValidationErrors | null {
       padding: var(--imp-e-4);
     }
     .boite {
-      width: min(480px, 100%);
-      gap: var(--imp-e-5);
-      border-radius: var(--imp-rayon-xl);
-      padding: var(--imp-e-6);
+      width: min(520px, 100%);
     }
-    .boite > .btn {
+    .contenu {
+      display: grid;
+      gap: var(--imp-e-4);
+    }
+    .tete {
+      display: grid;
+      justify-items: center;
+      gap: var(--imp-e-2);
+      text-align: center;
+    }
+    .formulaire {
+      gap: var(--imp-e-4);
+    }
+    .formulaire button {
       justify-self: start;
-    }
-    code {
-      font-size: 0.95em;
-      overflow-wrap: anywhere;
     }
   `,
 })

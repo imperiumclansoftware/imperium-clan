@@ -30,12 +30,47 @@ export interface AdminTool extends Tool {
   readonly published: boolean;
 }
 
+/** Icône d'un lien du pied de page : logo d'une application du clan ou icône Lucide. */
+export type FooterIcon =
+  | 'conclave'
+  | 'avenger'
+  | 'globe'
+  | 'external-link'
+  | 'message-circle'
+  | 'mail'
+  | 'book-open'
+  | 'calendar'
+  | 'users'
+  | 'heart'
+  | 'shield';
+
+export interface FooterLink {
+  readonly id: string;
+  readonly label: string;
+  /** Adresse https, ou page du site commençant par « / » */
+  readonly url: string;
+  readonly icon: FooterIcon | null;
+}
+
+export interface AdminFooterLink extends FooterLink {
+  readonly position: number;
+  readonly published: boolean;
+}
+
+export interface FooterLinkInput {
+  label: string;
+  url: string;
+  icon: FooterIcon | null;
+  position: number;
+  published: boolean;
+}
+
 export interface ClanPage {
   readonly id: string;
   readonly slug: string;
   readonly title: string;
-  /** Texte riche (JSON de l'éditeur) ; un ancien texte simple arrive converti en paragraphes. */
-  readonly content: RichDoc;
+  /** Texte riche (HTML nettoyé) ; un ancien texte arrive converti. */
+  readonly content: RichHtml;
 }
 
 export interface AdminClanPage extends ClanPage {
@@ -55,30 +90,14 @@ export interface NewsSummary {
 }
 
 export interface News extends NewsSummary {
-  readonly content: RichDoc;
+  readonly content: RichHtml;
 }
 
-/** Texte riche du site (JSON de l'éditeur Tiptap), nettoyé côté serveur par App\News\RichText. */
-export type RichMarkType = 'bold' | 'italic' | 'underline' | 'strike' | 'link';
-
-export interface RichMark {
-  readonly type: RichMarkType;
-  readonly attrs?: { readonly href?: string };
-}
-
-export interface RichNode {
-  readonly type: string;
-  /** level : intertitres ; src, alt : images (uniquement api/media/content/…, vérifié par le serveur) */
-  readonly attrs?: { readonly level?: number; readonly src?: string; readonly alt?: string };
-  readonly content?: readonly RichNode[];
-  readonly text?: string;
-  readonly marks?: readonly RichMark[];
-}
-
-export interface RichDoc {
-  readonly type: 'doc';
-  readonly content: readonly RichNode[];
-}
+/**
+ * Texte riche du site : HTML produit par ui-rich-text-editor, nettoyé par le serveur (App\News\RichText,
+ * HtmlSanitizer) et affiché avec ui-rich-text (jamais innerHTML). Chaîne vide : aucun texte.
+ */
+export type RichHtml = string;
 
 export interface GalleryImage {
   readonly id: string;
@@ -97,8 +116,8 @@ export interface GalleryEvent {
   readonly title: string;
   /** Date de l'événement, AAAA-MM-JJ. */
   readonly date: string;
-  /** Texte riche (JSON de l'éditeur), éventuellement vide. */
-  readonly description: RichDoc;
+  /** Texte riche (HTML nettoyé), éventuellement vide. */
+  readonly description: RichHtml;
   readonly branches: readonly BranchCode[];
   readonly imageCount: number;
   readonly coverUrl: string | null;
@@ -116,7 +135,7 @@ export interface GalleryEventDetail extends GalleryEvent {
 export interface GalleryEventInput {
   title: string;
   date: string;
-  description: RichDoc;
+  description: RichHtml;
   branches: BranchCode[];
   published: boolean;
   coverImageId: string | null;
@@ -152,7 +171,7 @@ export interface ToolInput {
 export interface ClanPageInput {
   slug: string;
   title: string;
-  content: RichDoc;
+  content: RichHtml;
   position: number;
   published: boolean;
 }
@@ -160,7 +179,7 @@ export interface ClanPageInput {
 export interface NewsInput {
   title: string;
   excerpt: string;
-  content: RichDoc;
+  content: RichHtml;
   branches: BranchCode[];
   publishedAt: string | null;
 }
@@ -207,7 +226,7 @@ export interface BranchProfile {
   readonly short: string;
   readonly intro: string;
   /** Présentation (texte riche), affichée sous l'accroche dans la zone de la branche. */
-  readonly content: RichDoc;
+  readonly content: RichHtml;
 }
 
 /** Compte du portail (Administration → Comptes) */

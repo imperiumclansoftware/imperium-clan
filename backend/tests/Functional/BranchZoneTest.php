@@ -30,11 +30,13 @@ final class BranchZoneTest extends ApiTestCase
         self::assertResponseStatusCodeSame(422);
         $this->send('PUT', '/api/admin/branches/XYZ', ['intro' => 'x']);
         self::assertResponseStatusCodeSame(404);
-        $this->send('PUT', '/api/admin/branches/ICG', ['intro' => 'Nouvelle accroche', 'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Texte']]]]]]);
+        $this->send('PUT', '/api/admin/branches/ICG', ['intro' => 'Nouvelle accroche', 'content' => '<h2>Le jeu</h2><p>Texte</p>']);
         self::assertResponseIsSuccessful();
 
         $this->client->request('GET', '/api/public/branches');
-        self::assertSame('Nouvelle accroche', ((array) ((array) $this->json()['items'])[0])['intro']);
+        $branch = (array) ((array) $this->json()['items'])[0];
+        self::assertSame('Nouvelle accroche', $branch['intro']);
+        self::assertSame('<h2>Le jeu</h2><p>Texte</p>', $branch['content']);
     }
 
     public function testNewsCanBeFilteredByBranch(): void

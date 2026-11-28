@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Entity\ClanPage;
+use App\Entity\FooterLink;
 use App\Entity\Member;
 use App\Entity\Tool;
 use App\Enum\Branch;
+use App\News\LegacyRichTextConverter;
+use App\News\RichText;
 use App\Repository\ClanPageRepository;
+use App\Repository\FooterLinkRepository;
 use App\Repository\MemberRepository;
 use App\Repository\ToolRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,14 +24,16 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-#[AsCommand(name: 'app:content:init', description: 'Crée le contenu de départ (outils Conclave et Avenger, sections de présentation) s’il n’existe pas.')]
+#[AsCommand(name: 'app:content:init', description: 'Crée le contenu de départ (outils Conclave et Avenger, liens du pied de page, sections de présentation) s’il n’existe pas.')]
 final class InitContentCommand extends Command
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ToolRepository $tools,
         private readonly ClanPageRepository $pages,
+        private readonly FooterLinkRepository $footerLinks,
         private readonly MemberRepository $members,
+        private readonly LegacyRichTextConverter $legacyRichText,
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,
     ) {
@@ -53,6 +59,12 @@ final class InitContentCommand extends Command
             $io->writeln('Outils Conclave et Avenger créés.');
         }
 
+        if ([] === $this->footerLinks->findAll()) {
+            $this->em->persist(new FooterLink('Conclave', 'https://www.imperiumclan.fr', 'conclave', 10));
+            $this->em->persist(new FooterLink('Avenger', 'https://avenger.imperiumclan.fr', 'avenger', 20));
+            $io->writeln('Liens du pied de page créés.');
+        }
+
         if ([] === $this->pages->findAll()) {
             $sections = [
                 ['qui-sommes-nous', 'Qui sommes-nous', "Imperium est un clan de joueurs, de fans, de conteurs et de développeurs.\n\nQuatre branches, un seul clan — et chacun peut en rejoindre plusieurs."],
@@ -60,7 +72,7 @@ final class InitContentCommand extends Command
                 ['reglement', 'Règlement', 'Texte du règlement à compléter depuis l’administration.'],
             ];
             foreach ($sections as $i => [$slug, $title, $body]) {
-                $this->em->persist(new ClanPage($slug, $title, $body, ($i + 1) * 10));
+                $this->em->persist(new ClanPage($slug, $title, RichText::fromPlainText($body), ($i + 1) * 10));
             }
             $io->writeln('Sections de présentation créées.');
         }
@@ -91,6 +103,11 @@ final class InitContentCommand extends Command
         }
 
         $this->em->flush();
+
+        if (($converted = $this->legacyRichText->convert()) > 0) {
+            $io->writeln(\sprintf('%d ancien(s) texte(s) converti(s) au format HTML.', $converted));
+        }
+
         $io->success('Contenu de départ en place.');
 
         return Command::SUCCESS;

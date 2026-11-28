@@ -3,43 +3,36 @@ import { RouterLink } from '@angular/router';
 import { PublicApi } from '../../core/api/public-api';
 import { backgroundUrl } from '../../core/backgrounds';
 import { BRANCHES } from '../../core/branches';
+import { UiBranchBadge, UiCard, UiCardMedia } from 'ic-angular-uikit';
+import { PageHeader } from '../../shared/page-header';
 import { remote } from '../../shared/remote';
 import { Sceau } from '../../shared/sceau';
 
 @Component({
   selector: 'app-branches-index',
-  imports: [RouterLink, Sceau],
+  imports: [RouterLink, UiCard, UiCardMedia, UiBranchBadge, PageHeader, Sceau],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="conteneur">
-      <header class="page-entete">
-        <p class="libelle">Les branches</p>
-        <h1>Quatre voies, un sceau</h1>
-        <p class="secondaire">
-          Chaque branche a sa zone, à ses couleurs. Et chacun peut en rejoindre plusieurs.
-        </p>
-      </header>
+      <app-page-header
+        eyebrow="Les branches"
+        heading="Quatre voies, un sceau"
+        lead="Chaque branche a sa zone, à ses couleurs. Et chacun peut en rejoindre plusieurs."
+      />
       <ul class="grille liste" role="list">
         @for (b of cards(); track b.code) {
           <li>
-            <a
-              class="carte branche"
-              [routerLink]="['/branches', b.code.toLowerCase()]"
-              [style.--couleur]="b.color"
-            >
-              <img
-                class="vignette"
-                [src]="b.thumb"
-                alt=""
-                width="640"
-                height="272"
-                loading="lazy"
-              />
-              <app-sceau [branches]="[b.code]" [size]="96" [decorative]="true" />
-              <p class="sigle">{{ b.code }}</p>
-              <h2>{{ b.name }}</h2>
-              <p class="secondaire">{{ b.intro }}</p>
-              <span class="entrer">Entrer dans la zone →</span>
+            <a class="lien-carte" [routerLink]="['/branches', b.code.toLowerCase()]">
+              <ui-card [interactive]="true" class="branche" [style.--couleur]="b.color">
+                <img uiCardMedia [src]="b.thumb" alt="" width="640" height="272" loading="lazy" />
+                <div class="corps">
+                  <app-sceau [branches]="[b.code]" [size]="80" [decorative]="true" class="sceau" />
+                  <ui-branch-badge [branch]="b.uikit" />
+                  <h2>{{ b.name }}</h2>
+                  <p class="secondaire">{{ b.intro }}</p>
+                  <span class="entrer">Entrer dans la zone →</span>
+                </div>
+              </ui-card>
             </a>
           </li>
         }
@@ -47,47 +40,42 @@ import { Sceau } from '../../shared/sceau';
     </div>
   `,
   styles: `
-    .vignette {
-      width: calc(100% + 2 * var(--imp-e-5));
-      max-width: none;
-      height: auto;
-      aspect-ratio: 1584 / 672;
-      object-fit: cover;
-      margin: calc(-1 * var(--imp-e-5)) calc(-1 * var(--imp-e-5)) 0;
-      border-radius: var(--imp-rayon-l) var(--imp-rayon-l) 0 0;
-    }
-    .branche app-sceau {
-      margin-top: -48px;
-    }
     .liste {
       list-style: none;
       margin: 0;
       padding: 0;
     }
+    .lien-carte {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      border-radius: var(--ui-radius-lg);
+      height: 100%;
+    }
     .branche {
       height: 100%;
+      border-top: 3px solid var(--couleur);
+    }
+    .branche img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 640 / 272;
+      object-fit: cover;
+    }
+    .corps {
+      display: grid;
       gap: var(--imp-e-3);
-      transition:
-        border-color 0.3s,
-        background-color 0.3s;
+      justify-items: start;
     }
-    .branche:hover,
-    .branche:focus-visible {
-      border-color: var(--couleur);
-    }
-    .sigle {
-      color: var(--couleur);
-      font-size: var(--imp-taille-xs);
-      font-weight: 700;
-      letter-spacing: 0.16em;
+    .sceau {
+      margin-top: calc(-1 * var(--imp-e-7));
     }
     h2 {
       font-size: var(--imp-taille-l);
     }
     .entrer {
-      color: var(--couleur);
+      color: var(--ui-imp-gold-light);
       font-weight: 600;
-      margin-top: auto;
     }
   `,
 })

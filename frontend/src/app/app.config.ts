@@ -14,9 +14,11 @@ import {
   withXsrfConfiguration,
 } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { provideUiKit, provideUiValidation } from 'ic-angular-uikit';
 import { routes } from './app.routes';
 import { apiInterceptor } from './core/api.interceptor';
 import { AuthService } from './core/auth.service';
+import { providePortalIcons } from './core/icons';
 
 registerLocaleData(localeFr);
 
@@ -24,6 +26,10 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     { provide: LOCALE_ID, useValue: 'fr' },
+    // IC Angular UiKit, thème Imperium fixe (le portail n'a pas de sélecteur de thème)
+    provideUiKit({ defaultTheme: 'imperium-dark', themes: ['imperium-dark'], storageKey: null }),
+    providePortalIcons(),
+    provideUiValidation({ showErrorsWhen: 'touched' }),
     provideRouter(
       routes,
       withComponentInputBinding(),

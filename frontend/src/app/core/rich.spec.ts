@@ -1,29 +1,18 @@
-import { EMPTY_DOC, isRichEmpty } from './rich';
+import { isRichEmpty } from './rich';
 
 describe('isRichEmpty', () => {
-  it('considère vide un document sans texte ni image', () => {
-    expect(isRichEmpty(EMPTY_DOC)).toBe(true);
+  it('considère vide un texte sans caractère visible ni image', () => {
+    expect(isRichEmpty('')).toBe(true);
     expect(isRichEmpty(null)).toBe(true);
-    expect(
-      isRichEmpty({
-        type: 'doc',
-        content: [{ type: 'paragraph', content: [{ type: 'text', text: '  ' }] }],
-      }),
-    ).toBe(true);
+    expect(isRichEmpty('<p>  </p><p><br></p>')).toBe(true);
   });
 
   it('ne considère pas vide un texte ou une image seule', () => {
+    expect(isRichEmpty('<p>Salut</p>')).toBe(false);
     expect(
-      isRichEmpty({
-        type: 'doc',
-        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Salut' }] }],
-      }),
-    ).toBe(false);
-    expect(
-      isRichEmpty({
-        type: 'doc',
-        content: [{ type: 'image', attrs: { src: 'api/media/content/x.png', alt: '' } }],
-      }),
+      isRichEmpty(
+        '<figure><img src="api/media/content/0b9a3c1e-5d7f-4a2b-9c8d-1e2f3a4b5c6d.png" alt=""></figure>',
+      ),
     ).toBe(false);
   });
 });

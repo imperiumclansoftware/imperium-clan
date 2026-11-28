@@ -1,4 +1,5 @@
-/* Clan Imperium — styles globaux. Valeurs : src/styles/_tokens.scss (charte imperium_design). */
+/* Clan Imperium — styles globaux du portail, sur le thème « imperium-dark » d'IC Angular UiKit.
+   Jetons : src/styles/_tokens.scss (alias --imp-* des jetons --ui-*). */
 @use 'styles/tokens';
 
 *,
@@ -7,22 +8,22 @@
   box-sizing: border-box;
 }
 
-/* --- Couleur d'accent : neutre (ivoire) par défaut, couleur de la branche dans sa zone ---
+/* --- Couleur d'accent : or du thème par défaut, couleur de la branche dans sa zone ---
    Enregistrées avec @property pour que le changement de couleur soit ANIMÉ (une variable CSS
    ordinaire changerait d'un coup). BranchTheme pose data-branche sur <html>. */
 @property --accent {
   syntax: '<color>';
   inherits: true;
-  initial-value: #f4f1ec;
+  initial-value: #d4af37;
 }
 @property --accent-trait {
   syntax: '<color>';
   inherits: true;
-  initial-value: #2a2a31;
+  initial-value: #6b5a24;
 }
 :root {
-  --accent: var(--imp-ivoire);
-  --accent-trait: var(--imp-trait);
+  --accent: var(--ui-imp-gold);
+  --accent-trait: rgb(212 175 55 / 0.45);
   transition:
     --accent 0.7s ease,
     --accent-trait 0.7s ease;
@@ -101,14 +102,16 @@ a {
   }
 }
 
-/* --- Typographie --- */
+/* --- Typographie ---
+   h1–h3 : Cinzel en capitales, posé par le thème imperium-dark. La gothique (UnifrakturCook) est réservée
+   au nom du clan (« Imperium ») : classe .gothique, jamais en capitales. Le préfixe [data-ui-theme] la fait
+   passer devant la règle des titres du thème. */
 .gothique,
-h1,
-h2.gothique {
+[data-ui-theme] .gothique {
   font-family: var(--imp-police-titre);
   font-weight: 700;
   letter-spacing: 0;
-  text-transform: none; /* jamais de gothique en capitales */
+  text-transform: none;
 }
 h1 {
   font-size: clamp(2.25rem, 6vw, var(--imp-taille-titre-m));
@@ -120,9 +123,10 @@ h2 {
   font-weight: 600;
   margin: 0;
 }
-h2.gothique {
-  font-size: clamp(1.75rem, 4vw, var(--imp-taille-titre-s));
-  line-height: 1.15;
+.titre-section {
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  line-height: 1.2;
+  color: var(--ui-imp-gold-light);
 }
 h3 {
   font-size: var(--imp-taille-m);
@@ -174,6 +178,7 @@ p {
 .section {
   padding-block: var(--imp-e-8);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--imp-e-5);
 }
 .section-entete {
@@ -208,184 +213,18 @@ p {
   align-items: center;
 }
 
-/* --- Cartes --- */
-.carte {
-  background: var(--imp-panneau);
-  border: 1px solid var(--imp-trait);
-  border-radius: var(--imp-rayon-l);
-  padding: var(--imp-e-5);
-  display: grid;
-  gap: var(--imp-e-3);
-  align-content: start;
-}
-a.carte,
-.carte-lien {
-  text-decoration: none;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s;
-}
-a.carte:hover,
-.carte-lien:hover {
-  background: var(--imp-panneau-2);
-  border-color: var(--imp-trait-fort);
-}
-
-/* --- Boutons (hauteur 48 px) --- */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--imp-e-2);
-  min-height: var(--imp-hauteur-bouton);
-  padding: 0 var(--imp-e-5);
-  border-radius: var(--imp-rayon-m);
-  border: 1px solid transparent;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s,
-    opacity 0.15s;
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-/* Principal : ivoire, ou couleur de la branche dans sa zone (charte : « bouton propre à une branche :
-   fond couleur de la branche, texte noir »). Toutes les couleurs d'accent sont claires : texte noir lisible. */
-.btn-principal {
-  background: var(--accent);
-  color: var(--imp-noir);
-  &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--accent) 86%, var(--imp-noir));
-  }
-}
-.accent {
-  color: var(--accent);
-}
-.btn-secondaire {
-  background: transparent;
-  color: var(--imp-ivoire);
-  border-color: var(--imp-trait-fort);
-  &:hover:not(:disabled) {
-    background: var(--imp-panneau-2);
-  }
-}
-.btn-danger {
-  background: transparent;
-  color: var(--imp-icg);
-  border-color: var(--imp-trait-fort);
-  &:hover:not(:disabled) {
-    background: var(--imp-panneau-2);
-  }
-}
-.btn-petit {
-  min-height: 44px;
-  padding: 0 var(--imp-e-4);
-}
-
-/* --- Pastilles de branche --- */
-.pastille {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--imp-e-2);
-  border: 1px solid var(--imp-trait-fort);
-  border-radius: var(--imp-rayon-pastille);
-  padding: 2px var(--imp-e-3);
-  font-size: var(--imp-taille-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  &::before {
-    content: '';
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--pastille, var(--imp-trait-fort));
-  }
-}
-
-/* --- Formulaires --- */
-.champ {
-  display: grid;
-  gap: var(--imp-e-2);
-}
-.champ > label,
-.champ > legend,
-fieldset > legend {
-  font-weight: 600;
-  font-size: var(--imp-taille-s);
-  padding: 0;
-}
-.champ .aide {
-  font-size: var(--imp-taille-s);
-  color: var(--imp-gris-sombre);
-}
+/* --- Formulaires (les champs sont ceux de l'UiKit) --- */
 fieldset {
   border: 0;
   margin: 0;
   padding: 0;
   min-width: 0;
 }
-input[type='text'],
-input[type='email'],
-input[type='password'],
-input[type='url'],
-input[type='number'],
-input[type='search'],
-input[type='datetime-local'],
-textarea,
-select {
-  width: 100%;
-  min-height: var(--imp-hauteur-bouton);
-  padding: var(--imp-e-3) var(--imp-e-4);
-  background: var(--imp-noir);
-  color: var(--imp-ivoire);
-  border: 1px solid var(--imp-trait-fort);
-  border-radius: var(--imp-rayon-m);
-  font: inherit;
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-  }
-  &[aria-invalid='true'] {
-    border-color: var(--imp-icg);
-  }
-}
-textarea {
-  min-height: 140px;
-  resize: vertical;
-  line-height: 1.5;
-}
-input[type='checkbox'] {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--accent);
-  margin: 0;
-  flex: none;
-}
-.case {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--imp-e-3);
-  min-height: 44px;
-  cursor: pointer;
-}
-.erreur {
-  color: var(--imp-icg);
-  font-size: var(--imp-taille-s);
-}
 .succes {
   color: var(--imp-ics);
 }
-.alerte {
-  border: 1px solid var(--imp-trait-fort);
-  border-radius: var(--imp-rayon-m);
-  padding: var(--imp-e-4);
-  background: var(--imp-panneau);
+.accent {
+  color: var(--accent);
 }
 
 /* --- Bandeau signature 4 couleurs --- */
@@ -409,27 +248,6 @@ input[type='checkbox'] {
   background: var(--imp-ics);
 }
 
-/* --- Tableaux (admin) --- */
-.tableau {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--imp-taille-s);
-}
-.tableau th,
-.tableau td {
-  text-align: left;
-  padding: var(--imp-e-3);
-  border-bottom: 1px solid var(--imp-trait);
-  vertical-align: top;
-}
-.tableau th {
-  color: var(--imp-gris-sombre);
-  font-weight: 600;
-}
-.defile {
-  overflow-x: auto;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -438,32 +256,4 @@ input[type='checkbox'] {
     animation: none !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* Grade du règlement (cartes des membres) : l'Empereur ressort, les autres grades en contour. */
-.grade {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  width: fit-content;
-  border: 1px solid var(--imp-trait);
-  border-radius: var(--imp-rayon-pastille);
-  padding: 2px var(--imp-e-3);
-  font-size: var(--imp-taille-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--imp-gris-sombre);
-}
-.grade[data-grade='empereur'] {
-  color: var(--imp-noir);
-  background: var(--imp-ivoire);
-  border-color: var(--imp-ivoire);
-}
-.grade[data-grade='officier'] {
-  color: var(--imp-ivoire);
-  border-color: var(--imp-ivoire);
-}
-.grade[data-grade='parrain'] {
-  color: var(--imp-ivoire);
-  border-color: var(--imp-trait-fort);
 }

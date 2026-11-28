@@ -14,10 +14,10 @@ describe('Sceau', () => {
       ) as NodeListOf<SVGPathElement>,
     ).map((p) => p.style.stroke);
     expect(strokes).toEqual([
-      'rgb(255, 70, 85)',
+      'rgb(220, 38, 38)',
       'rgb(42, 42, 49)',
       'rgb(42, 42, 49)',
-      'rgb(43, 217, 159)',
+      'rgb(16, 185, 129)',
     ]);
     expect(fixture.nativeElement.querySelector('svg').getAttribute('aria-label')).toBe(
       'Sceau Imperium : Imperium Clan Gaming, Imperium Clan Software',

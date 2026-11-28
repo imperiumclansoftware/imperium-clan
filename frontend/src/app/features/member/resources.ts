@@ -4,7 +4,10 @@ import { MemberApi } from '../../core/api/member-api';
 import { Resource, ResourceCategory } from '../../core/api/models';
 import { AuthService } from '../../core/auth.service';
 import { remote } from '../../shared/remote';
+import { UiCard } from 'ic-angular-uikit';
 import { Bandeau } from '../../shared/bandeau';
+import { PageHeader } from '../../shared/page-header';
+import { SectionTitle } from '../../shared/section-title';
 import { Sceau } from '../../shared/sceau';
 import { Status } from '../../shared/status';
 import { BANNER_FORMATS } from './banner';
@@ -12,44 +15,45 @@ import { ResourceCard } from './resource-card';
 
 @Component({
   selector: 'app-resources',
-  imports: [RouterLink, Sceau, Status, Bandeau, ResourceCard],
+  imports: [RouterLink, UiCard, PageHeader, SectionTitle, Sceau, Status, Bandeau, ResourceCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="conteneur">
-      <header class="page-entete">
-        <p class="libelle">Espace membre</p>
-        <h1>Ressources du clan</h1>
-        <p class="secondaire">
-          Logos, visuels et outils pour porter les couleurs de l’Imperium. Réservé aux membres.
-        </p>
-      </header>
+      <app-page-header
+        eyebrow="Espace membre"
+        heading="Ressources du clan"
+        lead="Logos, visuels et outils pour porter les couleurs de l’Imperium. Réservé aux membres."
+      />
 
       <section class="section" aria-labelledby="titre-social">
-        <div class="section-entete">
-          <p class="libelle">Réseaux sociaux</p>
-          <h2 class="gothique" id="titre-social">Tes visuels personnalisés</h2>
-        </div>
+        <app-section-title
+          id="titre-social"
+          eyebrow="Réseaux sociaux"
+          heading="Tes visuels personnalisés"
+        />
         <div class="grille-l">
           @for (f of formats; track f.id) {
             <a
-              class="carte generateur"
+              class="lien-carte"
               [routerLink]="['/ressources/banniere']"
               [queryParams]="{ format: f.id }"
             >
-              <div class="vignette" [style.aspect-ratio]="f.width + ' / ' + f.height">
-                <div class="vignette-contenu">
-                  <app-sceau [branches]="branches()" [size]="56" [decorative]="true" />
-                  <span class="vignette-texte"
-                    ><span class="gothique">Imperium</span><strong>{{ pseudo() }}</strong></span
-                  >
+              <ui-card [interactive]="true" class="generateur">
+                <div class="vignette" [style.aspect-ratio]="f.width + ' / ' + f.height">
+                  <div class="vignette-contenu">
+                    <app-sceau [branches]="branches()" [size]="56" [decorative]="true" />
+                    <span class="vignette-texte"
+                      ><span class="gothique">Imperium</span><strong>{{ pseudo() }}</strong></span
+                    >
+                  </div>
+                  <app-bandeau />
                 </div>
-                <app-bandeau />
-              </div>
-              <h3>{{ f.short }}</h3>
-              <p class="secondaire">
-                {{ f.label.split(' — ')[1] }} · {{ f.hint }}. Ton pseudo et le sceau de tes
-                branches.
-              </p>
+                <h3>{{ f.short }}</h3>
+                <p class="secondaire">
+                  {{ f.label.split(' — ')[1] }} · {{ f.hint }}. Ton pseudo et le sceau de tes
+                  branches.
+                </p>
+              </ui-card>
             </a>
           }
         </div>
@@ -63,10 +67,11 @@ import { ResourceCard } from './resource-card';
       </section>
 
       <section class="section" aria-labelledby="titre-graphiques">
-        <div class="section-entete">
-          <p class="libelle">Ressources graphiques</p>
-          <h2 class="gothique" id="titre-graphiques">Logos et visuels</h2>
-        </div>
+        <app-section-title
+          id="titre-graphiques"
+          eyebrow="Ressources graphiques"
+          heading="Logos et visuels"
+        />
         @let res = resources();
         <app-status
           [state]="res.state"
@@ -85,8 +90,17 @@ import { ResourceCard } from './resource-card';
     .section {
       border-top: 1px solid var(--imp-trait);
     }
+    .lien-carte {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      border-radius: var(--ui-radius-lg);
+    }
     .generateur {
-      position: relative;
+      height: 100%;
+    }
+    .generateur .vignette {
+      margin-bottom: var(--imp-e-3);
     }
     .vignette {
       display: grid;

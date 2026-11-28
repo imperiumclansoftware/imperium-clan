@@ -8,13 +8,13 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class BranchProfileInput
 {
-    /** @param array<mixed> $content */
     public function __construct(
         #[Assert\NotBlank]
         #[Assert\Length(max: 300)]
         public string $intro,
-        /** Document de l'éditeur (JSON ProseMirror/Tiptap), nettoyé par App\News\RichText. */
-        public array $content = [],
+        /** HTML de l'éditeur ui-rich-text-editor, nettoyé par App\News\RichText (HtmlSanitizer). */
+        #[Assert\Length(max: 200000)]
+        public string $content = '',
     ) {
     }
 }

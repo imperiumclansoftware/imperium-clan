@@ -15,7 +15,9 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { BackgroundKey, backgroundUrl } from '../../core/backgrounds';
 import { BranchCode, branchInfo } from '../../core/branches';
+import { UiButton, UiCard, UiRadio, UiRadioGroup, UiSwitch, UiTextField } from 'ic-angular-uikit';
 import { BranchPicker } from '../../shared/branch-picker';
+import { PageHeader } from '../../shared/page-header';
 import { BranchPills } from '../../shared/branch-pills';
 import { BANNER_FORMATS, bannerFileName, drawBanner, loadBannerFonts, loadImage } from './banner';
 
@@ -23,104 +25,113 @@ type BackgroundChoice = BackgroundKey | 'uni';
 
 @Component({
   selector: 'app-banner-generator',
-  imports: [ReactiveFormsModule, RouterLink, BranchPicker, BranchPills],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    UiButton,
+    UiCard,
+    UiRadio,
+    UiRadioGroup,
+    UiSwitch,
+    UiTextField,
+    PageHeader,
+    BranchPicker,
+    BranchPills,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="conteneur">
-      <p class="retour"><a routerLink="/ressources">← Ressources</a></p>
-      <header class="page-entete">
-        <p class="libelle">Réseaux sociaux</p>
-        <h1>Ta bannière Imperium</h1>
-        <p class="secondaire">
-          Ton pseudo, le sceau de tes branches et les couleurs du clan, prêts à poser sur ton
-          profil.
-        </p>
-      </header>
+      <a
+        uiButton
+        variant="ghost"
+        size="sm"
+        icon="lucide:arrow-left"
+        routerLink="/ressources"
+        class="retour"
+        >Ressources</a
+      >
+      <app-page-header
+        eyebrow="Réseaux sociaux"
+        heading="Ta bannière Imperium"
+        lead="Ton pseudo, le sceau de tes branches et les couleurs du clan, prêts à poser sur ton profil."
+      />
 
       <div class="disposition">
-        <form class="carte reglages" (submit)="$event.preventDefault(); download()">
-          <fieldset class="champ">
-            <legend>Format</legend>
-            @for (f of formats; track f.id) {
-              <label class="case">
-                <input
-                  type="radio"
-                  name="format"
-                  [value]="f.id"
-                  [checked]="formatId() === f.id"
-                  (change)="formatId.set(f.id)"
-                />
-                <span
-                  >{{ f.label }} <span class="secondaire">· {{ f.hint }}</span></span
-                >
-              </label>
-            }
-          </fieldset>
-
-          <div class="champ">
-            <label for="b-pseudo">Pseudo</label>
-            <input
-              id="b-pseudo"
-              type="text"
-              maxlength="40"
-              [value]="pseudo()"
-              (input)="pseudo.set($any($event.target).value)"
-            />
-          </div>
-
-          @if (profileBranches(); as branches) {
-            <div class="champ">
-              <p class="etiquette">Tes branches</p>
-              <app-branch-pills [branches]="branches" format="moyen" />
-              <p class="aide">
-                Elles viennent de ton profil Conclave : ton sceau allume l’arc de chacune.
-              </p>
-            </div>
-          } @else {
-            <app-branch-picker [formControl]="branchControl" legend="Tes branches" />
-          }
-
-          @if (avatarUrl()) {
-            <label class="case">
-              <input
-                type="checkbox"
-                [checked]="useAvatar()"
-                (change)="useAvatar.set($any($event.target).checked)"
-              />
-              Mon avatar Conclave au centre du sceau
-            </label>
-          }
-
-          <fieldset class="champ">
-            <legend>Fond</legend>
-            <div class="fonds">
-              @for (o of backgroundOptions(); track o.key) {
-                <label class="fond" [class.choisi]="o.key === background()">
-                  <input
-                    type="radio"
-                    name="fond"
-                    class="visually-hidden"
-                    [checked]="o.key === background()"
-                    (change)="backgroundChoice.set(o.key)"
-                  />
-                  @if (o.thumb) {
-                    <img [src]="o.thumb" alt="" width="120" height="51" />
-                  } @else {
-                    <span class="uni" aria-hidden="true"></span>
-                  }
-                  <span>{{ o.label }}</span>
-                </label>
+        <ui-card class="reglages">
+          <form class="reglages-form" (submit)="$event.preventDefault(); download()">
+            <ui-radio-group
+              label="Format"
+              [value]="formatId()"
+              (valueChange)="formatId.set($any($event))"
+            >
+              @for (f of formats; track f.id) {
+                <ui-radio [value]="f.id" [description]="f.hint">{{ f.label }}</ui-radio>
               }
-            </div>
-          </fieldset>
+            </ui-radio-group>
 
-          <button type="submit" class="btn btn-principal" [disabled]="!ready()">
-            Télécharger la bannière (PNG)
-          </button>
-          @if (!ready()) {
-            <p class="secondaire" role="status">Chargement des polices…</p>
-          }
-        </form>
+            <ui-text-field
+              label="Pseudo"
+              [maxLength]="40"
+              [value]="pseudo()"
+              (valueChange)="pseudo.set($event)"
+            />
+
+            @if (profileBranches(); as branches) {
+              <div class="groupe">
+                <p class="groupe-titre">Tes branches</p>
+                <app-branch-pills [branches]="branches" format="moyen" />
+                <p class="aide">
+                  Elles viennent de ton profil Conclave : ton sceau allume l’arc de chacune.
+                </p>
+              </div>
+            } @else {
+              <app-branch-picker [formControl]="branchControl" legend="Tes branches" />
+            }
+
+            @if (avatarUrl()) {
+              <ui-switch [checked]="useAvatar()" (checkedChange)="useAvatar.set($event)"
+                >Mon avatar Conclave au centre du sceau</ui-switch
+              >
+            }
+
+            <fieldset class="groupe">
+              <legend class="groupe-titre">Fond</legend>
+              <div class="fonds">
+                @for (o of backgroundOptions(); track o.key) {
+                  <label class="fond" [class.choisi]="o.key === background()">
+                    <input
+                      type="radio"
+                      name="fond"
+                      class="visually-hidden"
+                      [checked]="o.key === background()"
+                      (change)="backgroundChoice.set(o.key)"
+                    />
+                    @if (o.thumb) {
+                      <img [src]="o.thumb" alt="" width="120" height="51" />
+                    } @else {
+                      <span class="uni" aria-hidden="true"></span>
+                    }
+                    <span>{{ o.label }}</span>
+                  </label>
+                }
+              </div>
+            </fieldset>
+
+            <button
+              uiButton
+              type="submit"
+              size="lg"
+              icon="lucide:download"
+              [block]="true"
+              [loading]="!ready()"
+            >
+              Télécharger la bannière (PNG)
+            </button>
+            @if (!ready()) {
+              <p class="secondaire" role="status">Chargement des polices…</p>
+            }
+          </form>
+        </ui-card>
 
         <figure class="apercu">
           <canvas
@@ -136,6 +147,24 @@ type BackgroundChoice = BackgroundKey | 'uni';
     </div>
   `,
   styles: `
+    /* Groupes du formulaire hors composants UiKit (branches du profil, choix du fond en vignettes). */
+    .groupe {
+      display: grid;
+      gap: var(--imp-e-2);
+      min-width: 0;
+      border: 0;
+      margin: 0;
+      padding: 0;
+    }
+    .groupe-titre {
+      font-weight: 600;
+      font-size: var(--ui-font-size-sm, 0.875rem);
+      padding: 0;
+    }
+    .groupe .aide {
+      font-size: var(--ui-font-size-sm, 0.875rem);
+      color: var(--ui-color-text-muted);
+    }
     .fonds {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -174,19 +203,8 @@ type BackgroundChoice = BackgroundKey | 'uni';
       background: var(--imp-noir);
       border: 1px solid var(--imp-trait);
     }
-    .retour a {
-      color: var(--imp-gris-sombre);
-      text-decoration: none;
-      display: inline-flex;
-      min-height: 44px;
-      align-items: center;
+    .retour {
       margin-top: var(--imp-e-5);
-    }
-    .retour a:hover {
-      color: var(--imp-ivoire);
-    }
-    .page-entete {
-      padding-top: var(--imp-e-4);
     }
     .disposition {
       display: grid;
@@ -199,10 +217,16 @@ type BackgroundChoice = BackgroundKey | 'uni';
       }
     }
     .reglages {
-      gap: var(--imp-e-5);
+      display: block;
+      min-width: 0;
     }
-    .reglages .btn {
-      justify-self: start;
+    .reglages-form {
+      display: grid;
+      gap: var(--imp-e-5);
+      min-width: 0;
+    }
+    .reglages-form > * {
+      min-width: 0;
     }
     .etiquette {
       font-weight: 600;

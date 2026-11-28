@@ -27,10 +27,10 @@
 	handle {
 		root * /app/spa
 
-		# En-têtes de sécurité (guidelines « En-têtes HTTP »). ProseMirrorClipboard : politique Trusted Types de
-		# l'éditeur des actualités, utilisée pour lire le HTML collé ; le résultat est filtré par le schéma de l'éditeur.
+		# En-têtes de sécurité (guidelines « En-têtes HTTP »). Trusted Types : seules les politiques d'Angular ;
+		# l'éditeur de l'UiKit n'en crée aucune (pas d'innerHTML).
 		header {
-			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types angular angular#bundler ProseMirrorClipboard"
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types angular angular#bundler"
 			Strict-Transport-Security "max-age=31536000; includeSubDomains"
 			X-Content-Type-Options "nosniff"
 			Referrer-Policy "strict-origin-when-cross-origin"
